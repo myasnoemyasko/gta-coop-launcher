@@ -1,16 +1,13 @@
 # GTA Co-op Launcher
 
-Лаунчер для кооперативной игры в GTA San Andreas на основе
-[SA:COOP](https://github.com/Karimov-Akbar/sa-coop).
+Проект [myasnoemyasko/gta-coop-launcher](https://github.com/myasnoemyasko/gta-coop-launcher) содержит лаунчер для GTA San Andreas, доработки CoopHub, CoopChaos и CoopSave и файлы MoonLoader. Для игры нужна установленная GTA San Andreas с [SA:COOP](https://github.com/Karimov-Akbar/sa-coop).
 
-Будущий репозиторий: `myasnoemyasko/Gta-coop-mode-launcher-Myasko-k4d3in0sl4v`
-(публичный форк `Karimov-Akbar/sa-coop`, соавтор `k4d3in0sl4v` с ролью Write).
+## С чего начать
 
-> **Статус:** пока это только локальный проект. Публичный форк на GitHub ещё не создан,
-> приглашение соавтору `k4d3in0sl4v` не отправлено, изменения не отправлены (`git push`).
-> До этого автообновление лаунчера работать не будет. Шаги — в
-> [`coop-sync/docs/GITHUB-SETUP.md`](coop-sync/docs/GITHUB-SETUP.md).
+- **GPT, Codex и разработчикам** — [AGENTS.md](AGENTS.md). Карта кода, правила работы с файлами игры, тесты и подготовка изменений.
+- **Для проверки обновлений** — [локальный режим и GitHub](coop-sync/docs/GITHUB-SETUP.md). В текущей сборке сетевой адрес по умолчанию отличается от адреса этого репозитория.
+- **Для работы с модом** — [состав поставки, защита файлов и откат](coop-sync/README.md).
 
-Наши доработки (CoopHub, CoopChaos, CoopSave) и лаунчер автообновления лежат в
-[`coop-sync/`](coop-sync/README.md). Всё наше собрано в этой папке, чтобы не
-конфликтовать с файлами оригинального SA:COOP при подтягивании обновлений автора.
+## Первое задание для GPT
+
+> Прочитай AGENTS.md и README.md в корне проекта. Проверь текущую ветку и локальные изменения. Покажи, где в коде реализована моя задача, предложи минимальную правку и способ её проверки. Сохрани изменения напарника. Для проверки синхронизации используй фиктивную папку игры. Сообщи, что удалось проверить и что осталось проверить вручную.

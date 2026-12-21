@@ -1,58 +1,40 @@
-# Подключение GitHub
+# Работа с GitHub и проверка обновлений
 
-Локальный проект готов, но удалённый репозиторий ещё не создан. Эти шаги выполняет
-владелец аккаунта `myasnoemyasko` вручную.
+Основная ветка проекта — [main](https://github.com/myasnoemyasko/gta-coop-launcher/tree/main). Соавтор с доступом на запись может работать в своей ветке этого репозитория. Подключать отдельный форк для этого не нужно.
 
-## 1. Публичный форк
+## Получить проект
 
-1. Откройте https://github.com/Karimov-Akbar/sa-coop и нажмите **Fork**.
-2. Owner — `myasnoemyasko`, Repository name — `Gta-coop-mode-launcher-Myasko-k4d3in0sl4v`.
-3. Галочку «Copy the main branch only» можно оставить: лаунчер работает с `main`.
+Если локальной копии ещё нет, в PowerShell выполни команды ниже.
 
-## 2. Соединение локального проекта с форком
-
-Локальная история (`077de11` и следующие коммиты) не связана с историей автора.
-Её нужно один раз слить с форком:
-
-```
-git remote add origin https://github.com/myasnoemyasko/Gta-coop-mode-launcher-Myasko-k4d3in0sl4v.git
-git remote add upstream https://github.com/Karimov-Akbar/sa-coop.git
-git fetch origin
-git merge origin/main --allow-unrelated-histories
+```powershell
+git clone https://github.com/myasnoemyasko/gta-coop-launcher.git
+Set-Location gta-coop-launcher
+git switch -c feature/launcher-check
 ```
 
-Вероятные конфликты — `README.md` и `.gitignore` в корне (они есть и у автора).
-Решение: оставить текст автора и добавить ссылку на `coop-sync/`; в `.gitignore`
-объединить строки. Папка `coop-sync/` у автора отсутствует, конфликтов в ней не будет.
-После слияния: `git push -u origin main`.
+Если проект уже открыт, проверь `git status -sb` и `git remote -v`. Не перезаписывай чужие изменения. Дальше следуй [AGENTS.md](../../AGENTS.md).
 
-Обновления автора позже: `git fetch upstream` → `git merge upstream/main`.
+## Проверить план обновления
 
-## 3. Соавтор
+Для автономного теста без установленной игры используй `Test-Launcher.ps1` из инструкции выше. Для просмотра плана на **тестовой копии** установленной игры закрой игру и процессы SA:COOP. Запусти PowerShell из корня проекта и укажи путь к копии без кавычек, когда появится запрос.
 
-Settings → Collaborators → **Add people** → `k4d3in0sl4v` → роль **Write**.
-Приглашение нужно принять на стороне `k4d3in0sl4v`.
+```powershell
+$game = Read-Host 'Полный путь к тестовой копии GTA San Andreas'
+if (-not [IO.Directory]::Exists($game)) { throw 'Папка не найдена' }
+$launcher = '.\coop-sync\launcher\CoopLauncher.ps1'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $launcher -GameDir $game -Source "$PWD" -DryRun -NoPause
+```
 
-## Что ещё не сделано
+Параметр `-Source` указывает на корень репозитория, где находится папка `coop-sync`. Режим `-DryRun` показывает план без установки обновлений. Он не подтверждает, что скачивание и откат работают.
 
-- Форк не создан, локальная история не слита и не отправлена (`git push`).
-- Приглашение `k4d3in0sl4v` не отправлено.
-- В `manifest/retired.txt` нет SHA-256 прежних сборок (архивов этих сборок нет), поэтому
-  перечисленные там файлы лаунчер у игроков не убирает, а только предупреждает. Если
-  найдутся файлы прежних сборок, допишите их хэши (`путь | sha256`) и пересоберите манифест.
+Для сравнения с [опубликованным манифестом](https://github.com/myasnoemyasko/gta-coop-launcher/blob/main/coop-sync/manifest/managed.json) выполни в той же сессии команду без `-Source`.
 
-## 4. Проверка автообновления
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $launcher -GameDir $game -Owner myasnoemyasko -Repo gta-coop-launcher -Branch main -DryRun -NoPause
+```
 
-1. После `git push` откройте
-   `https://raw.githubusercontent.com/myasnoemyasko/Gta-coop-mode-launcher-Myasko-k4d3in0sl4v/main/coop-sync/manifest/managed.json` —
-   должен открыться манифест.
-2. На копии папки игры: `Update-Coop.bat -DryRun`.
+В версии `1bb1339` параметр `-Repo` по умолчанию указывает на `Gta-coop-mode-launcher-Myasko-k4d3in0sl4v`. Явные параметры выше действуют только для этого запуска. Они не меняют настройки окна или адрес Git remote. Для проверки локальной версии через окно отметь «Брать файлы из локальной папки проекта вместо GitHub» и нажми «Проверить обновления».
 
-## Ограничения GitHub
+## Передать изменения
 
-- Без токена API GitHub даёт 60 запросов в час с одного IP. Лаунчер делает один запрос
-  к API за запуск; при отказе берёт ветку `main` напрямую.
-- Файлы больше 100 МБ GitHub не принимает, от 50 МБ предупреждает. Скины из
-  `coop/skins/` (до 45 МБ каждый) поэтому в сборку пока не входят.
-- Git LFS не используется: `raw.githubusercontent.com` отдаёт для LFS-файлов указатель
-  вместо содержимого.
+Проверь список файлов и тесты по [инструкции разработчика](../../AGENTS.md). Если разработчик поручил публикацию, отправь свою ветку командой `git push -u origin HEAD` и открой pull request в `main`. Укажи, какие проверки прошли и затрагивается ли содержимое `mod/`. Изменения ветки станут доступны через источник `main` после слияния.

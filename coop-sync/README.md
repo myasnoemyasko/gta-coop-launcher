@@ -115,7 +115,7 @@ coop-sync/
 Проверка лаунчера без сети и без настоящей игры:
 `powershell -NoProfile -ExecutionPolicy Bypass -File coop-sync\tools\Test-Launcher.ps1`
 
-## Состав `mod/` (версия 2026.12.21)
+## Состав `mod/` (версия 2026.12.21.2)
 
 Взято из рабочей папки игры (SA:COOP 0.3.6, протокол 68):
 
@@ -123,6 +123,7 @@ coop-sync/
   `moonloader/lib/coopChaos.dll`, `moonloader/lib/coopSave.dll`, `CoopHub-UA.txt`;
 - CoopChaos: `Effects-UA.tsv`, `Readme-UA.txt`, `lift.mp3`, `pepega.png`, лицензии;
 - CoopSave: `save.lua`, `Readme-UA.txt`, лицензии;
+- CLEO 4.4.4 и три расширения из рабочей сборки заменяют четыре файла базового архива;
 - MoonLoader 026 (blast.hk): `MoonLoader.asi`, `lua51.dll`, `bass.dll`, `MoonLoader.txt`,
   стандартные библиотеки `moonloader/lib/`.
 

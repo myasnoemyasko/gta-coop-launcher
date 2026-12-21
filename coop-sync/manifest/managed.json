@@ -1,7 +1,7 @@
 {
     "schema":  1,
     "name":  "gta-coop-launcher",
-    "version":  "2026.12.21.1",
+    "version":  "2026.12.21.2",
     "requires":  {
                      "coop.asi":  {
                                       "label":  "SA:COOP 0.3.6 (протокол 68), официальный релиз",
@@ -58,6 +58,11 @@
                  },
     "files":  [
                   {
+                      "path":  "CLEO.asi",
+                      "size":  325120,
+                      "sha256":  "748ea0b36a1580652146c8b443066bdd81ef14556431805b2102f0f1f44caa08"
+                  },
+                  {
                       "path":  "CoopChaos/Effects-UA.tsv",
                       "size":  40897,
                       "sha256":  "09ff901a380ff7ee18b62fd73c6499a1aa27da0abb99d945a212c8c367d20387"
@@ -94,8 +99,8 @@
                   },
                   {
                       "path":  "CoopHub-UA.txt",
-                      "size":  2338,
-                      "sha256":  "af605126687c20773b4721c074c362d8dc8f750aad0123080e4039cd54fba2a6"
+                      "size":  1109,
+                      "sha256":  "1bfbb370d18db8e94184cc948d85152c7750625ee1b4359b7f59200ab358606c"
                   },
                   {
                       "path":  "CoopSave/ImGui-License.txt",
@@ -134,8 +139,23 @@
                   },
                   {
                       "path":  "bass.dll",
-                      "size":  124060,
-                      "sha256":  "81a0bf6f6485d6e239b044a1b57e773c8c10c5d67352d4642ee25a8bff241515"
+                      "size":  139128,
+                      "sha256":  "6e1bf8ea63f9923687709f4e2f0dac7ff558b2ab923e8c8aa147384746e05b1d"
+                  },
+                  {
+                      "path":  "cleo/FileSystemOperations.cleo",
+                      "size":  98304,
+                      "sha256":  "b7b80bc1aad995e7643127a978dfb56bda7fe02ab54879327cfa7baca71bcddf"
+                  },
+                  {
+                      "path":  "cleo/IniFiles.cleo",
+                      "size":  110080,
+                      "sha256":  "d9ddde713211eb1341ec7181d0b2d7e487e8c816ced7afadee5d50ef3f37d168"
+                  },
+                  {
+                      "path":  "cleo/IntOperations.cleo",
+                      "size":  76800,
+                      "sha256":  "5897bcd19ac9097f3b730c091623c556a176c82af4f97e3a2c483f62f4819f4f"
                   },
                   {
                       "path":  "lua51.dll",
@@ -149,8 +169,8 @@
                   },
                   {
                       "path":  "moonloader/lib/CoopHub/Chaos.lua",
-                      "size":  27431,
-                      "sha256":  "8b1fe0cefa2d31b2fbfcc1204d106f7d91df779266b15a5dcb60ca08d15ed970"
+                      "size":  24586,
+                      "sha256":  "96475cceffc90fa74b018c4162de0753983496ae832abfbe802122fa4f25417a"
                   },
                   {
                       "path":  "moonloader/lib/CoopHub/SavePoint.lua",
@@ -169,13 +189,13 @@
                   },
                   {
                       "path":  "moonloader/lib/coopChaos.dll",
-                      "size":  1147392,
-                      "sha256":  "ad70f831501c69d4f9884c038e6a6bb6d3d04f967d00a7fdbccbc97d5445249b"
+                      "size":  1148928,
+                      "sha256":  "aff80b4d73928798cf3d558edb52fd2077c5c6d78bdbf3c7d6af803806f69b74"
                   },
                   {
                       "path":  "moonloader/lib/coopSave.dll",
-                      "size":  1149440,
-                      "sha256":  "fce7fcccfdce6b49acfecbd744cd127bd7ef033b002482cece06c5ffa22d8eb1"
+                      "size":  1155584,
+                      "sha256":  "e38c9dab6419219749f3b45f9e160b60bf81c4baedd956b827259280896c12fb"
                   },
                   {
                       "path":  "moonloader/lib/encoding.lua",
@@ -258,12 +278,6 @@
                       "sha256":  "4ab3845c28e7755c86736162fd22cba165e534ec1df5c76665ce8ffdbb8a929f"
                   },
                   {
-                      "path":  "CLEO.asi",
-                      "size":  264704,
-                      "sha256":  "1419f5adc052d4acc95f4ebe63d35229272515b88071183d6f9e1ef3ac103ba1",
-                      "source":  "base"
-                  },
-                  {
                       "path":  "III.VC.SA.LimitAdjuster.asi",
                       "size":  375808,
                       "sha256":  "72d4c281eeaa9419da9925394bdf43d855a215872756f4bf61bb307418e985fb",
@@ -273,24 +287,6 @@
                       "path":  "camerapointfix.asi",
                       "size":  69632,
                       "sha256":  "3172ff8211eb1608dedf171702fcc9141c997a43ac04220e47f5d030e8fdc00b",
-                      "source":  "base"
-                  },
-                  {
-                      "path":  "cleo/FileSystemOperations.cleo",
-                      "size":  65024,
-                      "sha256":  "29a802d73aba522f63c036d13d5c872edb6c445a1b6d6e7fa957b37ce8f5edbc",
-                      "source":  "base"
-                  },
-                  {
-                      "path":  "cleo/IniFiles.cleo",
-                      "size":  81920,
-                      "sha256":  "cd8a78699852953bacb1af21f38e0140652c4e7c7661773e672c06ccd8cb41c9",
-                      "source":  "base"
-                  },
-                  {
-                      "path":  "cleo/IntOperations.cleo",
-                      "size":  58368,
-                      "sha256":  "651a2bcac36f8098453555773fe6c69b47b639b9ce34164caa10cc2abc134a4a",
                       "source":  "base"
                   },
                   {
@@ -5589,22 +5585,27 @@
                 ],
     "known":  {
                   "bass.dll":  [
-                                   "81a0bf6f6485d6e239b044a1b57e773c8c10c5d67352d4642ee25a8bff241515"
+                                   "81a0bf6f6485d6e239b044a1b57e773c8c10c5d67352d4642ee25a8bff241515",
+                                   "6e1bf8ea63f9923687709f4e2f0dac7ff558b2ab923e8c8aa147384746e05b1d"
                                ],
                   "camerapointfix.asi":  [
                                              "3172ff8211eb1608dedf171702fcc9141c997a43ac04220e47f5d030e8fdc00b"
                                          ],
                   "CLEO.asi":  [
-                                   "1419f5adc052d4acc95f4ebe63d35229272515b88071183d6f9e1ef3ac103ba1"
+                                   "1419f5adc052d4acc95f4ebe63d35229272515b88071183d6f9e1ef3ac103ba1",
+                                   "748ea0b36a1580652146c8b443066bdd81ef14556431805b2102f0f1f44caa08"
                                ],
                   "cleo/FileSystemOperations.cleo":  [
-                                                         "29a802d73aba522f63c036d13d5c872edb6c445a1b6d6e7fa957b37ce8f5edbc"
+                                                         "29a802d73aba522f63c036d13d5c872edb6c445a1b6d6e7fa957b37ce8f5edbc",
+                                                         "b7b80bc1aad995e7643127a978dfb56bda7fe02ab54879327cfa7baca71bcddf"
                                                      ],
                   "cleo/IniFiles.cleo":  [
-                                             "cd8a78699852953bacb1af21f38e0140652c4e7c7661773e672c06ccd8cb41c9"
+                                             "cd8a78699852953bacb1af21f38e0140652c4e7c7661773e672c06ccd8cb41c9",
+                                             "d9ddde713211eb1341ec7181d0b2d7e487e8c816ced7afadee5d50ef3f37d168"
                                          ],
                   "cleo/IntOperations.cleo":  [
-                                                  "651a2bcac36f8098453555773fe6c69b47b639b9ce34164caa10cc2abc134a4a"
+                                                  "651a2bcac36f8098453555773fe6c69b47b639b9ce34164caa10cc2abc134a4a",
+                                                  "5897bcd19ac9097f3b730c091623c556a176c82af4f97e3a2c483f62f4819f4f"
                                               ],
                   "CoopChaos/Effects-UA.tsv":  [
                                                    "09ff901a380ff7ee18b62fd73c6499a1aa27da0abb99d945a212c8c367d20387"
@@ -5630,7 +5631,8 @@
                   "CoopHub-UA.txt":  [
                                          "9d2df2de0c91939db7108ee682016badb1844b6ab5acfdf8fe950cad3602cbda",
                                          "af605126687c20773b4721c074c362d8dc8f750aad0123080e4039cd54fba2a6",
-                                         "943d6b62601ca914a08709047a4f38b440ec10c5ba62e8ac469fb36671d82f37"
+                                         "943d6b62601ca914a08709047a4f38b440ec10c5ba62e8ac469fb36671d82f37",
+                                         "1bfbb370d18db8e94184cc948d85152c7750625ee1b4359b7f59200ab358606c"
                                      ],
                   "CoopSave/ImGui-License.txt":  [
                                                      "0ebf8feb061536bdebd7c6a365b64808ae3479048b1c44113e19037680c5f2be"
@@ -8291,10 +8293,12 @@
                                                    "f447e48e80522e66cd9f4a038a361cfa19912f4c3ed9cd1d8965c8db1a23f24f"
                                                ],
                   "moonloader/lib/coopChaos.dll":  [
-                                                       "ad70f831501c69d4f9884c038e6a6bb6d3d04f967d00a7fdbccbc97d5445249b"
+                                                       "ad70f831501c69d4f9884c038e6a6bb6d3d04f967d00a7fdbccbc97d5445249b",
+                                                       "aff80b4d73928798cf3d558edb52fd2077c5c6d78bdbf3c7d6af803806f69b74"
                                                    ],
                   "moonloader/lib/CoopHub/Chaos.lua":  [
-                                                           "8b1fe0cefa2d31b2fbfcc1204d106f7d91df779266b15a5dcb60ca08d15ed970"
+                                                           "8b1fe0cefa2d31b2fbfcc1204d106f7d91df779266b15a5dcb60ca08d15ed970",
+                                                           "96475cceffc90fa74b018c4162de0753983496ae832abfbe802122fa4f25417a"
                                                        ],
                   "moonloader/lib/CoopHub/SavePoint.lua":  [
                                                                "08f2239d6b4a1981c6e6ef20fe7d2b213cd1ae823168cf7d7cd4fb3e6081e99a"
@@ -8303,7 +8307,8 @@
                                                               "92034e678d31ac9e1e7f229ac413d19629d26f7eacfd0ba3ab19bee14666421b"
                                                           ],
                   "moonloader/lib/coopSave.dll":  [
-                                                      "fce7fcccfdce6b49acfecbd744cd127bd7ef033b002482cece06c5ffa22d8eb1"
+                                                      "fce7fcccfdce6b49acfecbd744cd127bd7ef033b002482cece06c5ffa22d8eb1",
+                                                      "e38c9dab6419219749f3b45f9e160b60bf81c4baedd956b827259280896c12fb"
                                                   ],
                   "moonloader/lib/encoding.lua":  [
                                                       "57cb02218d46eb1b8b2b14ecde30fc0d1798fad9c69c2138ff9a7bf63d3efe9d"

@@ -47,136 +47,136 @@ local function group(cat,lines)
  end
 end
 group(1,[[
-60! Снайперська гвинтівка
-61! Гранатомет
-62! Гранати
-63! Коктейлі Молотова
-481! Мініган
-127! Перейти на кулаки
-158. Без втоми
-538. Нескінченне дихання
-72* Телепорт на вежу Лос-Сантоса
-151- На вежу з невразливістю
-157* Телепорт в аеропорт
-159* Телепорт у небо
-379* Телепорт на Чиліад
-35! Рух у зворотний бік
-37. Один патрон у магазині
-52! Дати броню
-64! Відновити здоров’я
-65! 1000 одиниць здоров’я
-67! Підкинути гравця
-71* Загибель гравця
-116! Стрибок уперед
-118* 25 000 набоїв у кожен слот
-145! Втратити 33 здоров’я
-150. Невразливість
-153! Забрати броню
-240. Підйом у повітря
-250! Зупинити рух
-268- Зупинка часу
-315. Прискорення бігу
-347. Нескінченні набої
-491. Суперстрибок
-511. Кровотеча
-543. Без лікування
-623. Вийти з транспорту
-624. Вибухові кулі
-625. Запальні кулі
-626. Гравітаційна гармата
-627! Набір зброї №1
-628! Набір зброї №2
-629! Набір зброї №3
-630! Забрати всю зброю
-643! Джетпак
-644. Самовільна прогулянка
+60! Give Sniper Rifle
+61! Give RPG
+62! Give Grenade
+63! Give Molotov
+481! Give Minigun
+127! Switch to Unarmed
+158. Never Tired
+538. Infinite Breath
+72* Teleport to Top of LS Tower
+151- Teleport to Top of LS Tower but with Godmode
+157* Teleport to Airport
+159* Teleport to Heaven
+379* Teleport to Mt Chilliad
+35! Invert Current Velocity
+37. One Bullet Mags
+52! Give Armor
+64! Give Health
+65! Give A LOT of health
+67! Launch Player
+71* Kill Player
+116! Jump Forward
+118* Give infinite ammo
+145! Take Damage
+150. Godmode
+153! Remove Armor
+240. Lift Me Up
+250! Stop
+268- Standstill
+315. Hyper Sprint
+347. Unlimited Ammo
+491. Super Jump
+511. Slow Bleeding
+543. No Healing
+623. Exit Current Vehicle
+624. Explosive Bullets
+625. Fire Bullets
+626. Gravity Guns
+627! Weapons Pack 1
+628! Weapons Pack 2
+629! Weapons Pack 3
+630! Remove All Weapons
+643! Jetpack
+644. Walk Off
 ]])
 group(2,[[
-113! Пробити всі шини
-367! Пробити одну шину
-200. Літаючі машини
-206. Ідеальне керування
-207. Їзда по воді
-386. Видно лише колеса
-492- Вибухи від зіткнень
-38! Створити Shamal
-87! Випадкове авто
-149! Створити Maverick
-233! Створити Rhino
-373! Створити Dodo
-374! Створити бронетранспортер
-80! Вимити авто
-81! Забруднити авто
-82* Підірвати власне авто
-39. Обертання транспорту
-84. Веселковий трафік
-101- Заморозити власне авто
-105. Невагомість в авто
-114! Полагодити авто
-144! Ривок авто вперед
-164. Прискорення на клаксон
-166- Невидимі автомобілі
-209- Заблокувати двері авто
-227! Випадковий колір авто
-243. Стрибучі авто
-244. Легкі підскоки авто
-245. Авто на батутах
-252. Дзиґа за кермом
-262. Зависання машин у повітрі
-343! Підкинути транспорт
-346! Жовте таксі
-349. Круїз-контроль
-351. Відімкнути авто
-358. Вага авто ×10
-359. Вага авто ×2
-426. Магніт для авто
-475. Невразливе авто
-537. Мерехтіння автомобілів
-558. Невразливий транспорт
-616. Гравітація відносно авто
-618. Педаль у підлогу
-619. Кумедне керування авто
-622. Автопілот
+113! Burst Car Tyres
+367! Pop One Tire
+200. Flying Cars
+206. Perfect Handling
+207. Drive on Water
+386. WHEELSONLYPLEASE
+492- Traffic Explodes when Hit
+38! Spawn Jet
+87! Spawn Random Car
+149! Spawn Maverick
+233! Spawn Rhino
+373! Spawn Dodo
+374! Spawn APC
+80! Clean Car
+81! Make Car Dirty
+82* Explode Car
+39. Spinning Traffic
+84. Rainbow Traffic
+101- Freeze Car
+105. No Car Gravity
+114! Fix Car
+144! Car Speedup
+164. Honk Boosting
+166- Invisible Cars
+209- Lock all Cars
+227! Random Car Color
+243. Bouncy Cars
+244. Slightly Bouncy Cars
+245. Very Bouncy Cars
+252. LET IT RIP
+262. Hover Cars
+343! Launch All Cars
+346! YELLOW CAR
+349. Cruise Control
+351. Unlock All Car Doors
+358. 10x Car Gravity
+359. 2x Car Gravity
+426. Magnet Cars
+475. Car Godmode
+537. Blinking Cars
+558. Global Car Godmode
+616. Relative Car Gravity
+618. Pedal to the Metal
+619. Vehicle Comedy Controls
+622. Drive Wander
 ]])
 group(3,[[
-34. Землетрус
-46. Невразливі перехожі
-48! Підкинути перехожих
-78. Уповільнення часу
-79. Прискорена зміна доби
-106. Невагомість
-139. Неточна стрільба перехожих
-140! Світанок о 04:20
-141! Вечір о 16:20
-143. Швидка гра
-165. Поле тяжіння
-168. Силове поле
-217- Невидимі перехожі
-220! Ясна погода
-228. Гравітація ×2
-229. Гравітація ×10
-352! Полудень
-353! Північ
-356. Випадкова швидкість гри
-368! Злива
-369! Піщана буря
-370! Випадкова погода
-408- Час рухається разом з тобою
-422. Сильний вітер
-444- Надпотужне тяжіння
-477. Загальна невразливість
-615! Дощ із машин
-617! Підпалити всі авто
-620. Усім вийти з транспорту
-621. Повна фізика трафіку
-631. Влучні стрільці
-632! Роззброїти перехожих
-638! Усі тебе ненавидять
-639! Усі тебе ДУЖЕ ненавидять
-640. Вибухові перехожі
-641! Телепортувати перехожих до себе
-642! Підпалити перехожих
-648. Крізь воду
+34. Earthquake
+46. Godmode for All Peds
+48! Launch All Peds
+78. Slow-mo
+79. Timelapse
+106. No Gravity
+139. Inaccurate Peds
+140! 4:20AM
+141! 4:20PM
+143. Game Speedup
+165. Gravity Field
+168. Forcefield
+217- Invisible Peds
+220! Clear Weather
+228. X2 Gravity
+229. X10 Gravity
+352! Daytime
+353! Nighttime
+356. Random Game Speed
+368! Rainy Weather
+369! Darude
+370! Random Weather
+408- SUPERHOT
+422. Strong Wind
+444- Hyper Gravity Field
+477. Godmode for Everyone
+615! Raining Cars
+617! Ignite All Cars
+620. Everyone Leaves All Vehicles
+621. Fully Simulated Traffic
+631. Aimbot Peds
+632! Disarm All Peds
+638! Everyone Hates You
+639! Everyone REALLY Hates You
+640. Explosive Peds
+641! Teleport All Peds To You
+642! Ignite All Peds
+648. No Water Collision
 ]])
 group(4,[[
 601. Color Shifter
@@ -191,89 +191,89 @@ group(4,[[
 610. See More
 611. ScreercS
 612. FuuF
-613. Зсув відтінку на 180 градусів
-31. Негатив
-94. Дзеркальний екран
-241. Перевернутий екран
-384. Насичені кольори
-522. Чорно-біле кіно
-524. Низька роздільність
-1. Вертикальний екран
-2. Заставка DVD
-3- Темрява
-6. Кіноформат
-7. Сонні повіки
-8. Веселковий фільтр
-5- Імітація лагів
-9- Імітація збою
-11. Згасання
-27. Червоний екран
-28. Рожеві окуляри
-29. Нічне бачення
-30. Жовтий фільтр
-32. Моторошне мерехтіння
-36. Приховати HUD
-146. Широкий кут огляду
-147. Вузький кут огляду
-201. Без радара
+613. Is this a JoJo reference?
+31. Negative
+94. Mirrored
+241. Flip Screen
+384. Colors
+522. Noire
+524. Low Res Gaming
+1. Portrait Mode
+2. DVD Screensaver
+3- Blind
+6. Anti-Portrait Mode
+7. Sleepy Mode
+8. RainbowPls
+5- Fake Lag
+9- Fake Crash
+11. Fading Out
+27. Virtual Boy
+28. Pink
+29. Night Vision
+30. Piss Filter
+32. Creepypasta Mode
+36. No HUD
+146. Quake Pro
+147. Low FOV
+201. No Radar
 614. Pepega World
-519. Снігопад
-520. Кольорові хвилі
-544! Хибний провал місії
-545! Хибний успіх місії
-633. Маленькі гравці
-634. Гравці-велетні
-635. Маленькі перехожі
-636. Перехожі-велетні
-637. Перехожі-кульки
-645. Камера GTA 2
-646. Камера TrackMania Canyon
-647. Невидима вода
+519. Heavy Snowfall
+520. LSD Trip
+544! Fake Mission Failed
+545! Fake Mission Passed
+633. Tiny Player
+634. Large Player
+635. Tiny Peds
+636. Large Peds
+637. Ball Peds
+645. GTA 2
+646. TrackMania Canyon Camera
+647. No Visible Water
 ]])
 group(5,[[
-54- Без керування
-96. Заборонити спринт
-132. Кермо тягне вправо
-133. Кермо тягне вліво
-169. Без руху вбік
-170. Без руху вперед і назад
-171. Газ до упору
-172. Примусова ходьба
-173- Безперервна стрільба
-174. Постійне прицілювання
-175. Озирнутися
-176. Без стрільби
-177. Без прицілювання
-178. Не озиратися
-179. Без гальм
-225. Несправний акселератор
-226. Гальма впівсили
-230. Тремтіння рук
-231. Дзеркальне керування
-269. Скажене кермо
-306. Ручне гальмо
-354. Задній хід
-371- Заблоковане кермо
-372. Половина повороту керма
-376- Блокування правого стіка
-389. Інверсія керма
-428. Ступінчасте керування
-514. Затримка керування
-515. Невелика затримка
-516- Велика затримка
-534. Інверсія правого стіка
-649. Режим HelixSnake
+54- No Control
+96. No Sprinting
+132. Steer Bias
+133. Steer Bias
+169. Disable Left/Right Movement
+170. Disable Forward/Backwards Movement
+171. Force Acceleration
+172. Forced Walk
+173- Forced Shoot
+174. Forced Aim
+175. Forced Look Behind
+176. Disable Shooting
+177. Disable Aiming
+178. Disable Look Behind
+179. Disable Brakes
+225. Faulty Gas Pedal
+226. Half Brakes
+230. Shaky Hands
+231. Mirrored Controls
+269. Crazy Steering
+306. Handbrake
+354. Reverse Gear
+371- No Steering
+372. Half Steering
+376- Lock Mouse & Right Stick
+389. Inverted Steering
+428. 8 Bit Steering
+514. Delayed Controls
+515. Slightly Delayed Controls
+516- Stadia Mode
+534. Invert Mouse & Right Stick
+649. HelixSnake Mode
 ]])
 group(6,[[
-4- Нічого
+4- Nothing
 13. Combo Time
 14- OMEGA COMBO TIME
-20. Інтервал 30 секунд
-22! Перезапустити відлік
-23! Три випадкові ефекти
-24! Очистити ефекти
-25! Поновити час ефектів
-26- Приховати панель хаосу
+20. 30 Second Timer
+22! Reset Effect Cycle
+23! 3 Random Effects
+24! Clear Active Effects
+25! Refill Active Effect Timers
+26- Disable Chaos UI
 ]])
 local menu,enabled,dirty=false,false,false
 local active,seq,nextAt,sendAt={},0,0,0
@@ -400,10 +400,13 @@ end
 local function trigger(id,t,driving)
  if not id then return end
  if id>=22 and id<=25 then remember(id) end
- if id==24 then clearRound()
+ if id==22 then
+   -- Clear the cycle, retaining the separate last-20 safety window.
+   recent.drawn={};persist(recent)
+ elseif id==24 then clearRound()
  elseif id==25 then for _,v in ipairs(active)do if not defs[v.id][4] then v.untilAt=t+v.len end end
  elseif id==23 then for _=1,3 do local n=choose(t,driving,true);if n then add(n,t) end end
- elseif id~=22 then add(id,t) end
+ else add(id,t) end
 end
 local function packet(t)
  local z={string.format("%d,%d,%d,%d,%d",enabled and 1 or 0,duration,interval,math.max(0,math.floor((nextAt-t)*1000)),span or interval)}
@@ -520,6 +523,11 @@ local function spectrum(age)
  end
  return 0x20000000+wave(p+765)+wave(p+255)*256+wave(p-255)*65536
 end
+local decoys={"Spawn Air","Teleport to Current Location","Fake Effect","Delete All Camels","Ignite All Burning Peds","Godmode for All Invincible Peds"}
+local function caption(e,v,age)
+ if v.id==4 and age<=10 then return decoys[1+v.seed%6] end
+ return e[2]
+end
 local function paint(id,a,len,seed,seq)
  local pass=filters[id]
  if pass and filter(pass[1],a,pass[2] or 0) then return end
@@ -528,7 +536,10 @@ local function paint(id,a,len,seed,seq)
  elseif id==6 then overlay(2,1,1/3)
  elseif id==7 then overlay(1,0,0,sleepy(a,seed)*16777216)
  elseif id==3 then overlay(1,0,0,0xff000000)
- elseif id==9 or id==5 then filter(22,a,id==9 and seq or 100000+math.floor(a*10))
+ elseif id==9 or id==5 then
+   -- Hold only the displayed frame. Never stall SA:COOP's network thread.
+   filter(22,a,id==9 and seq or 100000+(seq or 0)%8192*2048+math.floor(a*10))
+
  elseif id==11 then overlay(1,0,0,math.floor(255*a/len)*16777216)
  elseif id==32 then overlay(1,0,0,0x7f0000ff)
  elseif id==8 then overlay(1,0,0,spectrum(a))
@@ -537,7 +548,7 @@ local function paint(id,a,len,seed,seq)
    local function c(x)return math.floor(127+125*math.sin(p+x)) end
    overlay(1,0,0,0x66000000+c(0)+c(2)*256+c(4)*65536)
    if id==520 then overlay(2,1,.1+.08*math.sin(p))end
- elseif id==2 then overlay(3,a,0,"")
+ elseif id==2 then overlay(3,a,seq or 0,"")
  elseif id==519 then
    for j=1,180 do
      local layer=j%3
@@ -661,7 +672,7 @@ local function step(t,role,ready,driving,msg,owner,reports,seat)
     if not e[4] or (not guest and v.fresh) then effect(v.id,v.fresh,v.seed,dt,age,role>0 and not personal)end
     v.fresh=false
     if e[1]==4 then paint(v.id,age,v.len,v.seed,v.n)end
-    if visible then overlay(0,i,left/v.len,e[2]..(e[4] and "" or ("   %d с"):format(math.ceil(left))))end
+    if visible then overlay(0,i,left/v.len,caption(e,v,age)..(e[4] and "" or ("   %d с"):format(math.ceil(left))))end
  end
 end
 return {step=step,hot=function()return hotkey end,draw=function(x,y,d,c)

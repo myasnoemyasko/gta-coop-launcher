@@ -1,0 +1,51 @@
+# Устаревшие файлы наших прежних сборок. Лаунчер переносит их в
+# CoopLauncher\backup\<время>\, если они есть в папке игры, не входят в текущий манифест
+# и их SHA-256 совпадает с известной версией. Иначе файл остаётся, лаунчер предупреждает.
+# Формат строки: путь [| sha256 sha256 ...]. Хэши — только посчитанные по настоящим
+# файлам прежних сборок; без них файл лаунчер не убирает.
+# Источник: Clean-CoopHub.bat (переход на CoopHub для SA:COOP 0.3.6).
+# Хэшей прежних сборок пока нет: архивов этих сборок в проекте и в папке игры нет.
+# Настройки и логи (*.ini, *.log) сюда не вносятся: они личные и защищены лаунчером.
+
+# Старые ASI-плагины
+CoopChaos.asi
+CoopSave.asi
+CoopRadius.asi
+AutoSaveMenu.asi
+ChaosShop.asi
+scripts/CoopChaos.asi
+scripts/CoopSave.asi
+scripts/CoopRadius.asi
+scripts/AutoSaveMenu.asi
+scripts/ChaosShop.asi
+
+# Старые Lua-скрипты MoonLoader (до CoopHub)
+moonloader/CoopChaos.lua
+moonloader/CoopSave.lua
+moonloader/CoopRadius.lua
+moonloader/AutoSaveMenu.lua
+moonloader/ChaosShop.lua
+moonloader/lib/AutoSaveMenu.lua
+moonloader/lib/coopRadius.dll
+moonloader/lib/ChaosShop.lua
+moonloader/lib/CoopHub/ChaosShop.lua
+moonloader/lib/CoopHub/Shop.lua
+moonloader/lib/CoopHub/AutoSave.lua
+
+# TrueMenu (кроме TrueMenuSA.ini и логов)
+modloader/TrueMenu/TrueMenuSA.asi
+modloader/TrueMenu/TrueMenuSA/logo_definitive.txd
+modloader/TrueMenu/TrueMenuSA/logo.txd
+modloader/TrueMenu/TrueMenuSA/TrueMenuSA.txd
+modloader/TrueMenu/TrueMenuSA/slides/slide01.txd
+modloader/TrueMenu/TrueMenuSA/slides/slide02.txd
+modloader/TrueMenu/TrueMenuSA/slides/slide03.txd
+modloader/TrueMenu/TrueMenuSA/slides/slide04.txd
+modloader/TrueMenu/TrueMenuSA/slides/slide05.txd
+modloader/TrueMenu/TrueMenuSA/slides/slide06.txd
+modloader/TrueMenu/TrueMenuSA/slides/slide07.txd
+
+# CoopRadius: его загрузчик coopRadius.dll убран в Clean-CoopHub.bat, скрипт больше не используется
+CoopRadius/radius.lua
+CoopRadius/ImGui-License.txt
+CoopRadius/Lua-License.txt

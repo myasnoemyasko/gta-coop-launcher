@@ -1,0 +1,463 @@
+﻿<#
+.SYNOPSIS
+  Графическое окно GTA Co-op Launcher (PowerShell 5.1 + Windows Forms).
+
+.DESCRIPTION
+  Окно не синхронизирует файлы само: проверку и обновление выполняет
+  CoopLauncher.ps1 в отдельном процессе powershell.exe (-DryRun для проверки,
+  -Yes для обновления). Вся логика защиты файлов, резервного копирования
+  и отката остаётся в CoopLauncher.ps1. Вывод читается асинхронно, поэтому
+  окно не зависает во время обновления.
+
+  Окно ничего не записывает вне папки игры и проекта: папка игры берётся
+  из параметра -GameDir или определяется по расположению окна, иначе
+  выбирается кнопкой «Обзор…».
+#>
+[CmdletBinding()]
+param(
+    [string]$GameDir
+)
+
+Set-StrictMode -Version 2.0
+$ErrorActionPreference = 'Stop'
+
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[System.Windows.Forms.Application]::EnableVisualStyles()
+
+# ------------------------------------------------------------ процесс -------
+
+# Дочерний процесс с асинхронным чтением stdout/stderr. События вывода приходят
+# в потоках пула, поэтому строки складываются в потокобезопасную очередь,
+# а окно забирает их таймером в своём потоке (скриптблоки PowerShell
+# нельзя вызывать из чужих потоков).
+if (-not ('CoopUiProcess' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Text;
+public sealed class CoopUiProcess {
+    public readonly ConcurrentQueue<string> Lines = new ConcurrentQueue<string>();
+    private Process _p;
+    private volatile bool _outDone, _errDone;
+    public void Start(string file, string args) {
+        var si = new ProcessStartInfo(file, args);
+        si.UseShellExecute = false;
+        si.CreateNoWindow = true;
+        si.RedirectStandardInput = true;
+        si.RedirectStandardOutput = true;
+        si.RedirectStandardError = true;
+        si.StandardOutputEncoding = new UTF8Encoding(false);
+        si.StandardErrorEncoding = new UTF8Encoding(false);
+        _p = new Process();
+        _p.StartInfo = si;
+        _p.OutputDataReceived += (s, e) => { if (e.Data == null) _outDone = true; else Lines.Enqueue(e.Data); };
+        _p.ErrorDataReceived  += (s, e) => { if (e.Data == null) _errDone = true; else Lines.Enqueue("!ERR " + e.Data); };
+        _p.Start();
+        _p.StandardInput.Close();   // лаунчер не должен ждать ввода
+        _p.BeginOutputReadLine();
+        _p.BeginErrorReadLine();
+    }
+    public bool Finished { get { return _p != null && _p.HasExited && _outDone && _errDone; } }
+    public int ExitCode { get { return _p.ExitCode; } }
+    public bool TryDequeue(out string line) { return Lines.TryDequeue(out line); }
+}
+'@
+}
+
+# ------------------------------------------------------------ настройки -----
+
+$script:LauncherScript = Join-Path $PSScriptRoot 'CoopLauncher.ps1'
+
+# Локальный источник: если окно запущено из папки проекта (coop-sync/launcher),
+# корень проекта с coop-sync/manifest/managed.json можно использовать вместо GitHub.
+$script:ProjectRoot = $null
+$candidate = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+if (Test-Path -LiteralPath (Join-Path $candidate 'coop-sync\manifest\managed.json') -PathType Leaf) {
+    $script:ProjectRoot = $candidate
+}
+
+function Test-GameDir {
+    param([string]$Dir)
+    if ([string]::IsNullOrWhiteSpace($Dir)) { return $false }
+    if (-not (Test-Path -LiteralPath $Dir -PathType Container)) { return $false }
+    $hasExe = (Test-Path -LiteralPath (Join-Path $Dir 'gta_sa.exe') -PathType Leaf) -or
+              (Test-Path -LiteralPath (Join-Path $Dir 'gta-sa.exe') -PathType Leaf)
+    return ($hasExe -and (Test-Path -LiteralPath (Join-Path $Dir 'models\gta3.img') -PathType Leaf))
+}
+
+# Что запускать: SA-COOP.exe (кооператив) или, если его нет, gta_sa.exe / gta-sa.exe.
+function Get-GameExecutable {
+    param([string]$Dir)
+    if ([string]::IsNullOrWhiteSpace($Dir) -or -not (Test-Path -LiteralPath $Dir -PathType Container)) { return $null }
+    foreach ($name in @('SA-COOP.exe', 'gta_sa.exe', 'gta-sa.exe')) {
+        $p = Join-Path $Dir $name
+        if (Test-Path -LiteralPath $p -PathType Leaf) { return $p }
+    }
+    return $null
+}
+
+# Аргумент командной строки в кавычках. Завершающая '\' экранировала бы кавычку,
+# поэтому к пути, оканчивающемуся на '\', добавляется '.' (как "%~dp0." в BAT).
+function ConvertTo-QuotedPath {
+    param([string]$Path)
+    if ($Path.EndsWith('\')) { $Path += '.' }
+    return '"' + $Path + '"'
+}
+
+# ------------------------------------------------------------ окно ----------
+
+$colBack   = [Drawing.Color]::FromArgb(24, 24, 28)
+$colPanel  = [Drawing.Color]::FromArgb(36, 36, 42)
+$colText   = [Drawing.Color]::FromArgb(230, 230, 230)
+$colDim    = [Drawing.Color]::FromArgb(150, 150, 160)
+$colAccent = [Drawing.Color]::FromArgb(242, 160, 40)
+$colGreen  = [Drawing.Color]::FromArgb(110, 200, 120)
+$colYellow = [Drawing.Color]::FromArgb(240, 200, 80)
+$colRed    = [Drawing.Color]::FromArgb(240, 95, 90)
+$colCyan   = [Drawing.Color]::FromArgb(110, 190, 230)
+$fontMain  = New-Object Drawing.Font('Segoe UI', 9.5)
+$fontTitle = New-Object Drawing.Font('Segoe UI Semibold', 15)
+$fontLog   = New-Object Drawing.Font('Consolas', 9)
+
+$form = New-Object Windows.Forms.Form
+$form.Text = 'GTA Co-op Launcher'
+$form.ClientSize = New-Object Drawing.Size(620, 470)
+$form.MinimumSize = New-Object Drawing.Size(560, 420)
+$form.StartPosition = 'CenterScreen'
+$form.BackColor = $colBack
+$form.ForeColor = $colText
+$form.Font = $fontMain
+try { $form.Icon = [Drawing.Icon]::ExtractAssociatedIcon((Get-Process -Id $PID).Path) } catch { }
+
+$title = New-Object Windows.Forms.Label
+$title.Text = 'GTA Co-op Launcher'
+$title.Font = $fontTitle
+$title.ForeColor = $colAccent
+$title.AutoSize = $true
+$title.Location = New-Object Drawing.Point(16, 12)
+$form.Controls.Add($title)
+
+$subtitle = New-Object Windows.Forms.Label
+$subtitle.Text = 'Обновление CoopHub, CoopChaos, CoopSave и MoonLoader'
+$subtitle.ForeColor = $colDim
+$subtitle.AutoSize = $true
+$subtitle.Location = New-Object Drawing.Point(19, 44)
+$form.Controls.Add($subtitle)
+
+$lblDir = New-Object Windows.Forms.Label
+$lblDir.Text = 'Папка игры:'
+$lblDir.AutoSize = $true
+$lblDir.Location = New-Object Drawing.Point(18, 78)
+$form.Controls.Add($lblDir)
+
+$txtDir = New-Object Windows.Forms.TextBox
+$txtDir.Location = New-Object Drawing.Point(18, 98)
+$txtDir.Size = New-Object Drawing.Size(490, 25)
+$txtDir.Anchor = 'Top, Left, Right'
+$txtDir.BackColor = $colPanel
+$txtDir.ForeColor = $colText
+$txtDir.BorderStyle = 'FixedSingle'
+$form.Controls.Add($txtDir)
+
+function New-DarkButton {
+    param([string]$Text, [int]$X, [int]$Y, [int]$W, [string]$Anchor = 'Top, Left')
+    $b = New-Object Windows.Forms.Button
+    $b.Text = $Text
+    $b.Location = New-Object Drawing.Point($X, $Y)
+    $b.Size = New-Object Drawing.Size($W, 30)
+    $b.Anchor = $Anchor
+    $b.FlatStyle = 'Flat'
+    $b.FlatAppearance.BorderColor = [Drawing.Color]::FromArgb(70, 70, 80)
+    $b.FlatAppearance.MouseOverBackColor = [Drawing.Color]::FromArgb(55, 55, 65)
+    $b.BackColor = $colPanel
+    $b.ForeColor = $colText
+    $b.UseVisualStyleBackColor = $false
+    $form.Controls.Add($b)
+    return $b
+}
+
+$btnBrowse = New-DarkButton 'Обзор…' 514 96 88 'Top, Right'
+$btnCheck  = New-DarkButton 'Проверить обновления' 18 136 180
+$btnUpdate = New-DarkButton 'Обновить' 206 136 120
+$btnPlay   = New-DarkButton 'Запустить игру' 452 136 150 'Top, Right'
+$btnPlay.ForeColor = $colAccent
+
+$chkLocal = New-Object Windows.Forms.CheckBox
+$chkLocal.Text = 'Брать файлы из локальной папки проекта вместо GitHub'
+$chkLocal.AutoSize = $true
+$chkLocal.ForeColor = $colDim
+$chkLocal.Location = New-Object Drawing.Point(20, 172)
+$chkLocal.Visible = [bool]$script:ProjectRoot
+$form.Controls.Add($chkLocal)
+
+$progress = New-Object Windows.Forms.ProgressBar
+$progress.Location = New-Object Drawing.Point(18, 198)
+$progress.Size = New-Object Drawing.Size(584, 8)
+$progress.Anchor = 'Top, Left, Right'
+$progress.Style = 'Continuous'
+$progress.Visible = $false
+$form.Controls.Add($progress)
+
+$log = New-Object Windows.Forms.RichTextBox
+$log.Location = New-Object Drawing.Point(18, 212)
+$log.Size = New-Object Drawing.Size(584, 220)
+$log.Anchor = 'Top, Bottom, Left, Right'
+$log.ReadOnly = $true
+$log.BackColor = [Drawing.Color]::FromArgb(16, 16, 20)
+$log.ForeColor = $colText
+$log.BorderStyle = 'None'
+$log.Font = $fontLog
+$log.DetectUrls = $false
+$form.Controls.Add($log)
+
+$status = New-Object Windows.Forms.StatusStrip
+$status.BackColor = $colPanel
+$status.SizingGrip = $false
+$statusLabel = New-Object Windows.Forms.ToolStripStatusLabel
+$statusLabel.ForeColor = $colText
+$statusLabel.Spring = $true
+$statusLabel.TextAlign = 'MiddleLeft'
+[void]$status.Items.Add($statusLabel)
+$form.Controls.Add($status)
+
+$tip = New-Object Windows.Forms.ToolTip
+$tip.SetToolTip($btnCheck,  'Показать, какие файлы мода будут добавлены, обновлены или убраны. Ничего не меняет.')
+$tip.SetToolTip($btnUpdate, 'Применить обновление. Прежние версии файлов сохраняются в CoopLauncher\backup.')
+$tip.SetToolTip($btnPlay,   'Запустить SA-COOP.exe (или gta_sa.exe, если SA-COOP.exe нет).')
+
+# ------------------------------------------------------------ логика окна ---
+
+$script:Job       = $null
+$script:JobKind   = $null
+$script:Counts    = $null
+$script:PlanTotal = 0
+$script:Loaded    = 0
+$script:DirHintShown = $false   # в строке состояния подсказка о папке игры
+
+function Set-Status {
+    param([string]$Text, [Drawing.Color]$Color = $colText)
+    $statusLabel.Text = $Text
+    $statusLabel.ForeColor = $Color
+}
+
+function Add-LogLine {
+    param([string]$Text, [Drawing.Color]$Color = $colText)
+    $log.SelectionStart = $log.TextLength
+    $log.SelectionLength = 0
+    $log.SelectionColor = $Color
+    $log.AppendText($Text + [Environment]::NewLine)
+    $log.SelectionColor = $log.ForeColor
+    $log.ScrollToCaret()
+}
+
+function Update-Buttons {
+    $busy = $null -ne $script:Job
+    $dir  = $txtDir.Text.Trim()
+    $ok   = Test-GameDir $dir
+    $btnBrowse.Enabled = -not $busy
+    $txtDir.ReadOnly   = $busy
+    $chkLocal.Enabled  = -not $busy
+    $btnCheck.Enabled  = (-not $busy) -and $ok
+    $btnUpdate.Enabled = (-not $busy) -and $ok
+    $btnPlay.Enabled   = (-not $busy) -and [bool](Get-GameExecutable $dir)
+    if (-not $busy) {
+        if ([string]::IsNullOrWhiteSpace($dir)) {
+            Set-Status 'Выберите папку с GTA San Andreas.' $colDim
+            $script:DirHintShown = $true
+        } elseif (-not $ok) {
+            Set-Status 'В этой папке нет GTA San Andreas (нужны gta_sa.exe и models\gta3.img).' $colYellow
+            $script:DirHintShown = $true
+        } elseif ($script:DirHintShown) {
+            # Подсказка о папке устарела: путь исправлен (вручную или через «Обзор…»).
+            Set-Status 'Папка игры выбрана. Можно проверить обновления.' $colGreen
+            $script:DirHintShown = $false
+        }
+    }
+}
+
+# Цвет и учёт строки вывода CoopLauncher.ps1 (цвета Write-Host при перенаправлении
+# теряются, поэтому строка классифицируется по тексту).
+function Show-LauncherLine {
+    param([string]$Line)
+    # Итог (успех или ошибка) определяется по коду выхода CoopLauncher.ps1, строки только окрашиваются.
+    if ($Line.StartsWith('!ERR ')) {
+        Add-LogLine $Line.Substring(5) $colRed
+        return
+    }
+    $color = $colText
+    if     ($Line -match '^Конфликт')                         { $color = $colYellow; $script:Counts.conflicts++ }
+    elseif ($Line -match '^(Внимание|Пропуск удаления)')     { $color = $colYellow; $script:Counts.warnings++ }
+    elseif ($Line -match '^Ошибка|^Не удалось')               { $color = $colRed }
+    elseif ($Line -match '^(Журнал недоступен|state\.json некорректен)') { $color = $colYellow; $script:Counts.warnings++ }
+    elseif ($Line -match '^(Готово|Все файлы мода актуальны)') { $color = $colGreen }
+    elseif ($Line -match '^\+ ')                              { $color = $colGreen;  $script:Counts.plan++; $script:PlanTotal++ }
+    elseif ($Line -match '^~ ')                               { $color = $colCyan;   $script:Counts.plan++; $script:PlanTotal++ }
+    elseif ($Line -match '^- ')                               { $color = $colYellow; $script:Counts.plan++ }
+    elseif ($Line -match '^Загрузка (.+)$') {
+        $script:Loaded++
+        if ($script:PlanTotal -gt 0) {
+            $progress.Style = 'Continuous'
+            $progress.Maximum = $script:PlanTotal
+            $progress.Value = [Math]::Min($script:Loaded, $script:PlanTotal)
+        }
+        Set-Status ("Загрузка {0} из {1}: {2}" -f $script:Loaded, $script:PlanTotal, $Matches[1]) $colCyan
+    }
+    elseif ($Line -match '^(CoopLauncher|Источник|Версия сборки|Режим -DryRun|Прежние версии)') { $color = $colDim }
+    Add-LogLine $Line $color
+}
+
+function Start-LauncherJob {
+    param([ValidateSet('check', 'update')][string]$Kind)
+    if ($script:Job) { return }
+    $dir = $txtDir.Text.Trim()
+    if (-not (Test-GameDir $dir)) { Update-Buttons; return }
+    if (-not (Test-Path -LiteralPath $script:LauncherScript -PathType Leaf)) {
+        [void][Windows.Forms.MessageBox]::Show($form, "Не найден CoopLauncher.ps1 рядом с окном лаунчера:`n$script:LauncherScript", 'GTA Co-op Launcher', 'OK', 'Error')
+        return
+    }
+    if ($Kind -eq 'update') {
+        $answer = [Windows.Forms.MessageBox]::Show($form,
+            "Обновить файлы мода в папке:`n$dir`n`nИзменённые вами файлы не заменяются (будет показан конфликт), прежние версии сохраняются в CoopLauncher\backup. Игра должна быть закрыта.`n`nПродолжить?",
+            'GTA Co-op Launcher', 'YesNo', 'Question')
+        if ($answer -ne [Windows.Forms.DialogResult]::Yes) { return }
+    }
+
+    $argList = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+                 '-File', (ConvertTo-QuotedPath $script:LauncherScript),
+                 '-GameDir', (ConvertTo-QuotedPath $dir), '-NoPause')
+    if ($Kind -eq 'check') { $argList += '-DryRun' } else { $argList += '-Yes' }
+    if ($chkLocal.Visible -and $chkLocal.Checked) { $argList += @('-Source', (ConvertTo-QuotedPath $script:ProjectRoot)) }
+
+    $script:Counts = @{ plan = 0; conflicts = 0; warnings = 0 }
+    $script:PlanTotal = 0
+    $script:Loaded = 0
+    $log.Clear()
+    $progress.Style = 'Marquee'
+    $progress.MarqueeAnimationSpeed = 30
+    $progress.Visible = $true
+    if ($Kind -eq 'check') { Set-Status 'Проверка обновлений…' $colCyan } else { Set-Status 'Обновление… Не закрывайте окно.' $colCyan }
+
+    $job = New-Object CoopUiProcess
+    try {
+        $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        $job.Start($psExe, ($argList -join ' '))
+    } catch {
+        $progress.Visible = $false
+        Add-LogLine "Не удалось запустить CoopLauncher.ps1: $($_.Exception.Message)" $colRed
+        Set-Status 'Ошибка запуска проверки.' $colRed
+        return
+    }
+    $script:Job = $job
+    $script:JobKind = $Kind
+    Update-Buttons
+    $timer.Start()
+}
+
+function Complete-LauncherJob {
+    $timer.Stop()
+    $code = $script:Job.ExitCode
+    $kind = $script:JobKind
+    $c = $script:Counts
+    $script:Job = $null
+    $script:JobKind = $null
+    $progress.Visible = $false
+    $progress.Style = 'Continuous'
+    Update-Buttons
+
+    $extra = @()
+    if ($c.conflicts -gt 0) { $extra += "конфликтов: $($c.conflicts)" }
+    if ($c.warnings  -gt 0) { $extra += "предупреждений: $($c.warnings)" }
+    $tail = ''
+    if ($extra.Count -gt 0) { $tail = ' (' + ($extra -join ', ') + ')' }
+
+    if ($code -ne 0) {
+        Set-Status "Ошибка (код $code). Подробности — в журнале выше." $colRed
+        $msg = 'Операция завершилась с ошибкой. Подробности — в окне лаунчера.'
+        if ($kind -eq 'update') { $msg += "`n`nОбновление могло быть применено частично. Проверьте в журнале выше и в CoopLauncher\launcher.log (папка игры), выполнен ли откат и остались ли ошибки, затем запустите «Проверить обновления»." }
+        [void][Windows.Forms.MessageBox]::Show($form, $msg, 'GTA Co-op Launcher', 'OK', 'Error')
+        return
+    }
+    $color = $colGreen
+    if ($extra.Count -gt 0) { $color = $colYellow }
+    if ($kind -eq 'check') {
+        if ($c.plan -gt 0) { Set-Status "Доступно изменений: $($c.plan). Нажмите «Обновить».$tail" $colCyan }
+        else { Set-Status "Обновлений нет, файлы мода актуальны.$tail" $color }
+    } else {
+        Set-Status "Обновление завершено.$tail" $color
+    }
+    if ($c.conflicts -gt 0) {
+        [void][Windows.Forms.MessageBox]::Show($form,
+            "Некоторые файлы мода изменены у вас или установлены не лаунчером, поэтому они оставлены без изменений ($($c.conflicts)).`n`nСписок — в окне лаунчера (строки «Конфликт»). Чтобы получить версию мода, переименуйте или удалите такой файл и обновите снова.",
+            'GTA Co-op Launcher', 'OK', 'Warning')
+    }
+}
+
+$timer = New-Object Windows.Forms.Timer
+$timer.Interval = 100
+$timer.Add_Tick({
+    if (-not $script:Job) { $timer.Stop(); return }
+    $line = $null
+    $n = 0
+    while ($n -lt 200 -and $script:Job.TryDequeue([ref]$line)) { Show-LauncherLine $line; $n++ }
+    if ($script:Job.Finished -and $script:Job.Lines.IsEmpty) { Complete-LauncherJob }
+})
+
+$btnBrowse.Add_Click({
+    $dlg = New-Object Windows.Forms.FolderBrowserDialog
+    $dlg.Description = 'Выберите папку GTA San Andreas (с gta_sa.exe)'
+    $dlg.ShowNewFolderButton = $false
+    if (Test-Path -LiteralPath $txtDir.Text.Trim() -PathType Container) { $dlg.SelectedPath = $txtDir.Text.Trim() }
+    if ($dlg.ShowDialog($form) -eq [Windows.Forms.DialogResult]::OK) {
+        $txtDir.Text = $dlg.SelectedPath
+        if (Test-GameDir $dlg.SelectedPath) {
+            Set-Status 'Папка игры выбрана. Можно проверить обновления.' $colGreen
+            $script:DirHintShown = $false
+        }
+    }
+})
+$txtDir.Add_TextChanged({ Update-Buttons })
+$btnCheck.Add_Click({ Start-LauncherJob 'check' })
+$btnUpdate.Add_Click({ Start-LauncherJob 'update' })
+$btnPlay.Add_Click({
+    $dir = $txtDir.Text.Trim()
+    $exe = Get-GameExecutable $dir
+    if (-not $exe) { Update-Buttons; return }
+    try {
+        Start-Process -FilePath $exe -WorkingDirectory $dir
+        Set-Status ("Запущено: " + [IO.Path]::GetFileName($exe)) $colGreen
+    } catch {
+        Set-Status 'Не удалось запустить игру.' $colRed
+        [void][Windows.Forms.MessageBox]::Show($form, "Не удалось запустить $([IO.Path]::GetFileName($exe)):`n$($_.Exception.Message)", 'GTA Co-op Launcher', 'OK', 'Error')
+    }
+})
+
+# Во время обновления окно не закрывается: прерванный процесс не успел бы откатить изменения.
+$form.Add_FormClosing({
+    param($s, $e)
+    if ($script:Job) {
+        if ($script:JobKind -eq 'update') {
+            [void][Windows.Forms.MessageBox]::Show($form, 'Дождитесь окончания обновления: прерывание может оставить файлы мода в промежуточном состоянии.', 'GTA Co-op Launcher', 'OK', 'Warning')
+        }
+        $e.Cancel = $true
+    }
+})
+
+# ------------------------------------------------------------ старт ---------
+
+# Папка игры: параметр -GameDir, затем папка, где лежит окно
+# (если лаунчер положен прямо в папку игры).
+$initial = $null
+foreach ($d in @($GameDir, $PSScriptRoot, (Split-Path $PSScriptRoot -Parent))) {
+    if ($d -and (Test-GameDir $d)) { $initial = $d; break }
+}
+if ($initial) { $txtDir.Text = [IO.Path]::GetFullPath($initial).TrimEnd('\') }
+Update-Buttons
+if ($initial) { Set-Status 'Готово к работе. Нажмите «Проверить обновления».' $colDim }
+Add-LogLine 'Выберите папку игры, проверьте обновления и при необходимости нажмите «Обновить».' $colDim
+if ($chkLocal.Visible) { Add-LogLine "Найдена локальная копия проекта: $script:ProjectRoot" $colDim }
+
+[void]$form.ShowDialog()
+$timer.Dispose()
+$form.Dispose()

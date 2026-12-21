@@ -1,0 +1,125 @@
+{
+    "files":  {
+                  "bass.dll":  [
+                                   "81a0bf6f6485d6e239b044a1b57e773c8c10c5d67352d4642ee25a8bff241515"
+                               ],
+                  "CoopChaos/Effects-UA.tsv":  [
+                                                   "09ff901a380ff7ee18b62fd73c6499a1aa27da0abb99d945a212c8c367d20387"
+                                               ],
+                  "CoopChaos/ImGui-License.txt":  [
+                                                      "0ebf8feb061536bdebd7c6a365b64808ae3479048b1c44113e19037680c5f2be"
+                                                  ],
+                  "CoopChaos/lift.mp3":  [
+                                             "386f52d4be5bc2357ae7716a6cbbac131abac4a0942fc527fbc11d8d466fda51"
+                                         ],
+                  "CoopChaos/Lua-License.txt":  [
+                                                    "8bd807a8b260d8ce9545cbfc30ccb5396d71c33514943df941a162317f402942"
+                                                ],
+                  "CoopChaos/MinHook-License.txt":  [
+                                                        "4f21f857550d7be854da6ea5f2da4e6775ca4e3fbb535e4f3d961c47d0bf3335"
+                                                    ],
+                  "CoopChaos/pepega.png":  [
+                                               "ccfeb52fd51e6293eb727566bc47e0c514e838a134d51bdfbcf055446ac8ef08"
+                                           ],
+                  "CoopChaos/Readme-UA.txt":  [
+                                                  "3ed6ce5278d2953fa7ba0cc2334af82c75e039cca3b9b4072e64a37c9cfa0ccd"
+                                              ],
+                  "CoopHub-UA.txt":  [
+                                         "9d2df2de0c91939db7108ee682016badb1844b6ab5acfdf8fe950cad3602cbda",
+                                         "af605126687c20773b4721c074c362d8dc8f750aad0123080e4039cd54fba2a6"
+                                     ],
+                  "CoopSave/ImGui-License.txt":  [
+                                                     "0ebf8feb061536bdebd7c6a365b64808ae3479048b1c44113e19037680c5f2be"
+                                                 ],
+                  "CoopSave/Lua-License.txt":  [
+                                                   "8bd807a8b260d8ce9545cbfc30ccb5396d71c33514943df941a162317f402942"
+                                               ],
+                  "CoopSave/MinHook-License.txt":  [
+                                                       "4f21f857550d7be854da6ea5f2da4e6775ca4e3fbb535e4f3d961c47d0bf3335"
+                                                   ],
+                  "CoopSave/Readme-UA.txt":  [
+                                                 "1af74013750585d530ad4a3c3440eb0c1c00a672f62af7441cd81a44713a05fe"
+                                             ],
+                  "CoopSave/save.lua":  [
+                                            "fdfa6852ec2d17e61e6002ec3774f5a1358a8328dfc4260e17dd2821b60abfaf"
+                                        ],
+                  "lua51.dll":  [
+                                    "ff976f6e965e3793e278fa9bf5e80b9b226a0b3932b9da764bffc8e41e6cdb60"
+                                ],
+                  "MoonLoader.asi":  [
+                                         "2dde661ed1954f242ac76e8c5dc30aee77541910edb30fe7133893b90aa1da3f"
+                                     ],
+                  "MoonLoader.txt":  [
+                                         "f137f840a70e107103c741bdc53412847eb5682d242ecf708d363ef270bacdd1"
+                                     ],
+                  "moonloader/CoopHub.lua":  [
+                                                 "289aa350fb438750fd7f12ba917adb58a5ecb970b775fedd70332e6a990c6038"
+                                             ],
+                  "moonloader/lib/bitex.lua":  [
+                                                   "f447e48e80522e66cd9f4a038a361cfa19912f4c3ed9cd1d8965c8db1a23f24f"
+                                               ],
+                  "moonloader/lib/coopChaos.dll":  [
+                                                       "ad70f831501c69d4f9884c038e6a6bb6d3d04f967d00a7fdbccbc97d5445249b"
+                                                   ],
+                  "moonloader/lib/CoopHub/Chaos.lua":  [
+                                                           "8b1fe0cefa2d31b2fbfcc1204d106f7d91df779266b15a5dcb60ca08d15ed970"
+                                                       ],
+                  "moonloader/lib/CoopHub/SavePoint.lua":  [
+                                                               "08f2239d6b4a1981c6e6ef20fe7d2b213cd1ae823168cf7d7cd4fb3e6081e99a"
+                                                           ],
+                  "moonloader/lib/CoopHub/Waypoint.lua":  [
+                                                              "92034e678d31ac9e1e7f229ac413d19629d26f7eacfd0ba3ab19bee14666421b"
+                                                          ],
+                  "moonloader/lib/coopSave.dll":  [
+                                                      "fce7fcccfdce6b49acfecbd744cd127bd7ef033b002482cece06c5ffa22d8eb1"
+                                                  ],
+                  "moonloader/lib/encoding.lua":  [
+                                                      "57cb02218d46eb1b8b2b14ecde30fc0d1798fad9c69c2138ff9a7bf63d3efe9d"
+                                                  ],
+                  "moonloader/lib/game/globals.lua":  [
+                                                          "f8b12223b5bc4909b90d7b4774c43668f123d094ade3d0d379cb0514e7815c39"
+                                                      ],
+                  "moonloader/lib/game/keys.lua":  [
+                                                       "10bfe26a67586eabf07823077ab5ba6acd78ebda7666179eaea91fcf2a6a5836"
+                                                   ],
+                  "moonloader/lib/game/models.lua":  [
+                                                         "ba4dcac97bdd11de9daee4ce771ba34cc9e87ed24298201ea74661ae7b7d2475"
+                                                     ],
+                  "moonloader/lib/game/weapons.lua":  [
+                                                          "ab044731f71a30a426e2d1aac1936169d4b558a5f6fe11d81c5c290ad0ae1e98"
+                                                      ],
+                  "moonloader/lib/iconv.dll":  [
+                                                   "bb4cc421b7606055d1d517775b15ce77a27ad97b14de2fc31c9d9e3cf788b98f"
+                                               ],
+                  "moonloader/lib/iconv/COPYING-libiconv":  [
+                                                                "56bdea73b6145ef6ac5259b3da390b981d840c24cb03b8e1cbc678de7ecfa18d"
+                                                            ],
+                  "moonloader/lib/iconv/README-libiconv":  [
+                                                               "b4f5932ef35fe4a66ae9e8eecf1bac0702fe2a75ece40861baf3ebbc0ee9ed02"
+                                                           ],
+                  "moonloader/lib/iconv/README-lua-iconv":  [
+                                                                "7aebae7bea8fb38be3aa18b6e2e6298f9370bfe0b3415ac19fe4d04ba5fca58a"
+                                                            ],
+                  "moonloader/lib/matrix3x3.lua":  [
+                                                       "4ac3e8f840fdf294edce96a95e3199b2c6b5ea115036a2fd9862742d5db3d4e9"
+                                                   ],
+                  "moonloader/lib/moonloader.lua":  [
+                                                        "58dc9a058468f53efda285b2e1bc41318ca84e1e0c4821e38c70766029c1530e"
+                                                    ],
+                  "moonloader/lib/sampfuncs.lua":  [
+                                                       "7c2528ec287d4ffdcb381f3a96a6678361075828cc727e9ff2e9cb91d4ad0cd3"
+                                                   ],
+                  "moonloader/lib/vector3d.lua":  [
+                                                      "53ef9eedad5994e05320dcb5c14b504dd6c09e6a70111d76eb60a52d6c4a68af"
+                                                  ],
+                  "moonloader/lib/vkeys.lua":  [
+                                                   "a74b3f76666e8c8b9fa078e239bcfd3123762ee064c242f9349fdda9a449718b"
+                                               ],
+                  "moonloader/lib/windows/init.lua":  [
+                                                          "259c01a3c10b5470164dcf24614702d3d2121fb4c32b9fedfb626af281a93c11"
+                                                      ],
+                  "moonloader/lib/windows/message.lua":  [
+                                                             "4ab3845c28e7755c86736162fd22cba165e534ec1df5c76665ce8ffdbb8a929f"
+                                                         ]
+              }
+}

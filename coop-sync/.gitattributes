@@ -1,0 +1,12 @@
+# Файлы мода хранятся байт-в-байт: SHA-256 в манифесте должны совпадать
+# с тем, что отдаёт raw.githubusercontent.com. Без -text git с core.autocrlf
+# меняет CRLF/LF в .lua/.txt и хэши расходятся.
+mod/** -text
+mod/**/*.dll binary
+mod/**/*.asi binary
+mod/**/*.mp3 binary
+mod/**/*.png binary
+manifest/managed.json text eol=lf
+manifest/history.json text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf

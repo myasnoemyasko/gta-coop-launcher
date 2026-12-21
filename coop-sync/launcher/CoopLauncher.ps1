@@ -34,8 +34,9 @@ param(
     [string]$GameDir,
     [string]$Source,
     [string]$Owner  = 'myasnoemyasko',
-    [string]$Repo   = 'Gta-coop-mode-launcher-Myasko-k4d3in0sl4v',
+    [string]$Repo   = 'gta-coop-launcher',
     [string]$Branch = 'main',
+    [switch]$BeforePlay,
     [switch]$DryRun,
     [switch]$Yes,
     [switch]$NoPause
@@ -45,7 +46,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$script:LauncherVersion = '0.1.0'
+$script:LauncherVersion = '0.2.0'
 $script:ManifestSchema  = 1
 $script:RepoSubdir      = 'coop-sync'          # всё наше лежит в этой папке репозитория
 $script:WorkDirName     = 'CoopLauncher'       # служебная папка внутри папки игры
@@ -358,7 +359,9 @@ function Read-Manifest {
         $key = $rel.ToLowerInvariant()
         if ($seen.ContainsKey($key)) { throw "Файл '$rel' указан в манифесте дважды." }
         $seen[$key] = $true
-        $files += [pscustomobject]@{ Path = $rel; Sha256 = $sha; Size = [long]$size }
+        $origin = Get-JsonProperty $f 'source'
+        if ($null -ne $origin -and ($origin -isnot [string] -or $origin -ne 'base')) { throw "Неизвестный источник: $rel" }
+        $files += [pscustomobject]@{ Path = $rel; Sha256 = $sha; Size = [long]$size; Base = ($origin -eq 'base') }
     }
 
     # Необязательные разделы (retired, known, requires) можно не указывать,
@@ -465,6 +468,27 @@ function Remove-EmptyParents {
 
 # ------------------------------------------------------------------ main ----
 
+function Open-BaseArchive([string]$StagingDir) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $name = 'GTA-Coop-Base.zip'
+    $expected = '6ed1612a29008d1a7ff0b52e266b796822a0ed9aa1bd3dfd1b77c60a797b0873'
+    $rootDir = if ($script:LocalSource) { $script:LocalSource } else { [IO.Path]::GetFullPath("$PSScriptRoot\..\..") }
+    $archivePath = Join-Path $rootDir $name
+    if (!(Test-Path -LiteralPath $archivePath -PathType Leaf)) {
+        if ($script:LocalSource) { throw "Для офлайн-установки положите $name в корень проекта." }
+        $archivePath = Join-Path $StagingDir $name
+        Assert-ServicePath $archivePath
+        Write-Log 'Загрузка общей базы модов (234 МиБ)…' 'Cyan'
+        $client = New-Object Net.WebClient
+        try {
+            $client.Headers['User-Agent'] = 'CoopLauncher'
+            $client.DownloadFile("https://github.com/$Owner/$Repo/releases/download/base-2026.12.21/$name", $archivePath)
+        } finally { $client.Dispose() }
+    }
+    if ((Get-Sha256 $archivePath) -ne $expected) { throw "Неверная контрольная сумма $name" }
+    return [IO.Compression.ZipFile]::OpenRead($archivePath)
+}
+
 function Invoke-CoopSync {
     if (-not $GameDir) { $GameDir = $PSScriptRoot }
     $script:Root = [IO.Path]::GetFullPath($GameDir).TrimEnd('\')
@@ -530,11 +554,14 @@ function Invoke-CoopSync {
             $manifest = Read-Manifest $manifestFile
             Write-Log "Версия сборки: $($manifest.Version), управляемых файлов: $($manifest.Files.Count)"
 
+            $missing = 0
             foreach ($r in $manifest.Requires) {
                 $req = Join-Path $script:Root ($r.Path.Replace('/', '\'))
                 if (-not (Test-Path -LiteralPath $req -PathType Leaf)) {
-                    Write-Log "Внимание: нет $($r.Path). Нужна $($r.Label). Установите SA:COOP." 'Yellow'
+                    $missing++
+                    Write-Log "Внимание: нет $($r.Path). Требуется $($r.Label)." 'Yellow'
                 } elseif ((Get-Sha256 $req) -ne $r.Sha256) {
+                    $missing++
                     Write-Log "Внимание: $($r.Path) отличается от проверенной версии ($($r.Label)). Плагины CoopHub могут не работать." 'Yellow'
                 }
             }
@@ -585,6 +612,10 @@ function Invoke-CoopSync {
                 [void]$plan.Add([pscustomobject]@{ Action = 'remove'; Path = $rel; Full = $full; Entry = $null; OldSha = $cur })
             }
 
+            if ($BeforePlay -and ($missing -or $conflicts.Count)) {
+                Write-Log 'Запуск отменён. Проверьте зависимости и конфликты выше. Файлы мода не изменены.' 'Yellow'
+                return 3
+            }
             if ($plan.Count -eq 0) {
                 if ($conflicts.Count -gt 0) { Write-Log "Остальные файлы мода актуальны. Конфликтов (файлы оставлены): $($conflicts.Count)." 'Yellow' }
                 else { Write-Log 'Все файлы мода актуальны.' 'Green' }
@@ -601,18 +632,30 @@ function Invoke-CoopSync {
             }
 
             # --- загрузка и проверка до любых изменений ---
+            $archive = $null
+            try {
             foreach ($p in $plan) {
                 if ($p.Action -eq 'remove') { continue }
                 $staged = Join-Path $staging ('files\' + $p.Path.Replace('/', '\'))
                 Write-Log "Загрузка $($p.Path)"
                 New-ServiceDir (Split-Path $staged -Parent)
-                Get-RepoFile -RepoPath "$script:RepoSubdir/mod/$($p.Path)" -Destination $staged
+                if ($p.Entry.Base) {
+                    if (!$archive) { $archive = Open-BaseArchive $staging }
+                    $item = $archive.GetEntry("base/$($p.Path)")
+                    if (!$item -or $item.Length -ne $p.Entry.Size) { throw "В архиве отсутствует или повреждён $($p.Path)" }
+                    Assert-ServicePath $staged
+                    [IO.Compression.ZipFileExtensions]::ExtractToFile($item, $staged)
+                } else {
+                    Get-RepoFile -RepoPath "$script:RepoSubdir/mod/$($p.Path)" -Destination $staged
+                }
                 $len = (Get-Item -LiteralPath $staged).Length
                 if ($len -ne $p.Entry.Size -or (Get-Sha256 $staged) -ne $p.Entry.Sha256) {
                     throw "Файл $($p.Path) повреждён или не совпадает с манифестом. Ничего не изменено."
                 }
                 $p | Add-Member -NotePropertyName Staged -NotePropertyValue $staged
             }
+
+            } finally { if ($archive) { $archive.Dispose() } }
 
             # --- применение с откатом ---
             $backup = Join-Path $work "backup\$stamp"

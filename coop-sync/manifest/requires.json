@@ -2,5 +2,53 @@
   "coop.asi": {
     "label": "SA:COOP 0.3.6 (протокол 68), официальный релиз",
     "sha256": "97d927b9adf990ee9027b11364a90a06b06000411aa5019a5d4305c7bbc355ea"
+  },
+  "vorbisFile.dll": {
+    "label": "ASI Loader",
+    "sha256": "c33e1bafafd441b42eaa6d322393b9dd700f8a9c13fb2e7780daf49707a46353"
+  },
+  "vorbisHooked.dll": {
+    "label": "ASI Loader",
+    "sha256": "a08923479000cec366967fb8259e0920b7aa18859722c7dda1415726bed4774f"
+  },
+  "modloader/.data/plugins/gta3/std.asi.dll": {
+    "label": "Mod Loader",
+    "sha256": "bba90e3277f3f493f3da72309383b9ac782ca0b4325805009f4a3ca11c2a0f3e"
+  },
+  "modloader/.data/plugins/gta3/std.bank.dll": {
+    "label": "Mod Loader",
+    "sha256": "abddfe1f653ed406107eb314072a117173ab821f9f233545e1ba11748c2fd315"
+  },
+  "modloader/.data/plugins/gta3/std.data.dll": {
+    "label": "Mod Loader",
+    "sha256": "5eabc8cc52967293f061175d40a7537babae8a7e753ccbd6b15ba11ec646fe88"
+  },
+  "modloader/.data/plugins/gta3/std.fx.dll": {
+    "label": "Mod Loader",
+    "sha256": "3f34e574296d230d5da38a10f3f8983754d4d5ba2ea1606548a4b84675a76385"
+  },
+  "modloader/.data/plugins/gta3/std.movies.dll": {
+    "label": "Mod Loader",
+    "sha256": "6b146fba86c8210637e66259b3e3a8a1de59df724239c24ef366b24804403ba9"
+  },
+  "modloader/.data/plugins/gta3/std.scm.dll": {
+    "label": "Mod Loader",
+    "sha256": "4e1004c96af35c089a2e6df40ef903d7d28c813ba90535876f41a525d95d6cd1"
+  },
+  "modloader/.data/plugins/gta3/std.sprites.dll": {
+    "label": "Mod Loader",
+    "sha256": "4bc1043b00b086f1a785fd780e755cf48ca5d10bce89af342f1d3202cbd5f9b5"
+  },
+  "modloader/.data/plugins/gta3/std.stream.dll": {
+    "label": "Mod Loader",
+    "sha256": "9b886015da3bead96d6e099c6cc96883e8407c94810cdbf98fb8a73051a7ac16"
+  },
+  "modloader/.data/plugins/gta3/std.text.dll": {
+    "label": "Mod Loader",
+    "sha256": "9dee51b660e5fa8b47910e0b69ef597cb7a96ba10b1a2d33c643760502f9f866"
+  },
+  "modloader/.data/plugins/gta3/std.tracks.dll": {
+    "label": "Mod Loader",
+    "sha256": "a220569ec2ab4ce9aebbb4203e3cd9a17691ab27d58bbf493b3fdd7294376acd"
   }
 }

@@ -111,6 +111,30 @@ if (Test-Path -LiteralPath $historyFile) {
         }
     }
 }
+# A loose file overrides the same path in the immutable release archive.
+$baseIndex = Join-Path $KitRoot 'manifest\base.json'
+if (Test-ReparsePoint $baseIndex) { throw 'base.json is a link' }
+if (!(Test-Path -LiteralPath $baseIndex) -and (Test-Path -LiteralPath $out)) {
+    $oldManifest = Get-Content -Raw -Encoding UTF8 -LiteralPath $out | ConvertFrom-Json
+    if (@($oldManifest.files | Where-Object { (Get-JsonProperty $_ 'source') -eq 'base' }).Count) {
+        throw 'Missing base.json. Refusing to retire the whole base.'
+    }
+}
+if (Test-Path -LiteralPath $baseIndex) {
+    $baseFiles = Get-Content -Raw -Encoding UTF8 -LiteralPath $baseIndex | ConvertFrom-Json
+    if (!$baseFiles) { throw 'Empty base index' }
+    $baseSeen = @{}
+    foreach ($b in $baseFiles) {
+        $key = $b.path.ToLowerInvariant()
+        if ($baseSeen.ContainsKey($key)) { throw "Duplicate base path: $key" }
+        $baseSeen[$key] = $true
+        if (!(Test-KnownEntry 'base' $b.path $b.sha256)) { continue }
+        Add-Known $b.path $b.sha256
+        if ($seen.ContainsKey($key)) { continue }
+        $files += [ordered]@{ path=$b.path; size=$b.size; sha256=$b.sha256; source='base' }
+        $seen[$key] = $true
+    }
+}
 foreach ($f in $files) { Add-Known $f.path $f.sha256 }
 
 $retired = @()
@@ -165,7 +189,7 @@ $utf8 = New-Object Text.UTF8Encoding $false
 $historyJson = (ConvertTo-Json -InputObject ([ordered]@{ files = $knownOut }) -Depth 6) -replace "`r`n", "`n"
 $manifest = [ordered]@{
     schema   = $script:ManifestSchema
-    name     = 'Gta-coop-mode-launcher-Myasko-k4d3in0sl4v'
+    name     = 'gta-coop-launcher'
     version  = $Version
     requires = $requires
     files    = $files

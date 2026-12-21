@@ -17,3 +17,6 @@ dist/
 build/
 *.log
 .claude/settings.local.json
+
+/coop-sync/base/
+/GTA-Coop-Base*.zip

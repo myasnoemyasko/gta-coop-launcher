@@ -6,10 +6,7 @@
 
 ## Для игроков
 
-1. Установите GTA San Andreas 1.0 US и SA:COOP 0.3.6 (архив автора, `install.bat`).
-2. Положите `launcher/CoopLauncher.ps1` и `launcher/Update-Coop.bat` в папку с `gta_sa.exe`.
-3. Закройте игру, `SA-COOP.exe` и `coop-server.exe`. Запустите `Update-Coop.bat`.
-4. Лаунчер покажет план (`+` добавить, `~` обновить, `-` убрать) и спросит подтверждение.
+См. [пошаговую установку и состав релиза](../README.md). Для консольного режима поместите Update-Coop.bat и CoopLauncher.ps1 рядом с gta-sa.exe. Закройте игру и сервер. Запустите Update-Coop.bat для просмотра плана и подтверждения установки.
 
 `Update-Coop.bat -DryRun` — только показать план, ничего не менять. В этом режиме в папке игры
 не создаются ни `CoopLauncher\`, ни журнал, ни блокировка; манифест читается из временной папки Windows.
@@ -70,7 +67,8 @@ coop-sync/
   manifest/managed.json       сгенерированный список: путь, размер, SHA-256, прежние версии (known)
   manifest/history.json       SHA-256 всех собранных версий файлов мода (только дополняется)
   manifest/retired.txt        устаревшие файлы прежних сборок (вместо Clean-CoopHub.bat)
-  manifest/requires.json      проверенная версия coop.asi (только предупреждение)
+  manifest/requires.json      обязательные для запуска через окно зависимости
+  manifest/base.json          индекс внешнего архива GitHub Releases
   tools/Build-Manifest.ps1    пересборка managed.json
   tools/Test-Launcher.ps1     офлайн-тест лаунчера на фиктивной папке игры
 ```
@@ -96,7 +94,7 @@ coop-sync/
 
 ## Для разработчиков (myasnoemyasko, k4d3in0sl4v)
 
-Выпуск обновления:
+Для файлов из архива и будущего мода хоста см. [AGENTS.md](../AGENTS.md). Дальнейшие шаги относятся к отдельным файлам в mod/.
 
 1. Положите/замените файлы в `coop-sync/mod/` (пути как в папке игры).
    Устаревшие файлы просто удалите из `mod/` — лаунчер уберёт их у игроков

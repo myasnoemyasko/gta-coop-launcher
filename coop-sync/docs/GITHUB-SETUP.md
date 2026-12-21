@@ -33,7 +33,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File $launcher -GameDir $game
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $launcher -GameDir $game -Owner myasnoemyasko -Repo gta-coop-launcher -Branch main -DryRun -NoPause
 ```
 
-В версии `1bb1339` параметр `-Repo` по умолчанию указывает на `Gta-coop-mode-launcher-Myasko-k4d3in0sl4v`. Явные параметры выше действуют только для этого запуска. Они не меняют настройки окна или адрес Git remote. Для проверки локальной версии через окно отметь «Брать файлы из локальной папки проекта вместо GitHub» и нажми «Проверить обновления».
+По умолчанию выбран myasnoemyasko/gta-coop-launcher. Для проверки локальной версии через окно отметь «Брать файлы из локальной папки проекта вместо GitHub» и нажми «Проверить обновления».
 
 ## Передать изменения
 

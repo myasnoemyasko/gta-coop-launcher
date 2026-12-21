@@ -189,6 +189,8 @@ Put "$game\CoopRadius\radius.lua" 'radius edited by player'
 Put "$game\moonloader\MyScript.lua" 'user script'
 Put "$game\moonloader\CoopHub.lua" 'hub edited by user'
 
+Check ((Run-Launcher @('-BeforePlay')) -eq 3) 'конфликт блокирует запуск до применения'
+Check (!(Test-Path "$game\CoopSave\save.lua")) 'до разрешения конфликта план не применён'
 Write-Host '1. Первая установка'
 Check ((Run-Launcher) -eq 0) 'код выхода 0'
 Check ((Text "$game\moonloader\CoopHub.lua") -ceq 'hub edited by user') 'файл с неизвестным SHA-256 по пути мода не заменён (конфликт)'
@@ -603,6 +605,25 @@ Check ((Text $historyPath) -match (ShaText 'hub v9')) 'после снятия �
 Check (((Text $manifestPath) | ConvertFrom-Json).version -eq '18') 'managed.json записан'
 $leftovers = @(Get-ChildItem -LiteralPath "$srcKit\manifest" -Force | Where-Object { $_.Name -match '\.(tmp|prev)$' })
 Check ($leftovers.Count -eq 0) 'после успешной сборки .tmp/.prev не осталось'
+
+Write-Host 'Эталон и проверка перед запуском'
+$baseFile = "$srcKit\manifest\base.json"
+$hubHash = ShaText 'hub v1'
+Put $baseFile ('[{"path":"moonloader/CoopHub.lua","size":6,"sha256":"' + $hubHash + '"}]')
+Put "$srcKit\manifest\requires.json" ('{"coop.asi":{"label":"test","sha256":"' + (ShaText 'coop') + '"}}')
+Build '19'
+$m = (Text $manifestPath) | ConvertFrom-Json
+$hub = @($m.files | Where-Object path -eq 'moonloader/CoopHub.lua')
+Check ($hub.Count -eq 1 -and $hub[0].sha256 -eq (ShaText 'hub v9')) 'файл исправления имеет приоритет над архивом'
+Check ((Run-Launcher @('-BeforePlay')) -eq 3) 'отсутствие зависимости блокирует запуск'
+Put "$game\coop.asi" 'coop'
+Check ((Run-Launcher @('-BeforePlay')) -eq 0) 'после установки зависимости синхронизация разрешена'
+Put $baseFile ('[{"path":"modloader/test.asi","size":6,"sha256":"' + $hubHash + '"}]')
+Build '20'
+Check ((Run-Launcher @('-BeforePlay')) -ne 0) 'архив отсутствует, установка отменена'
+Check (!(Test-Path "$game\modloader\test.asi")) 'нет частичного обновления'
+Remove-Tree $baseFile
+Check ((Build-Code '21') -ne 0) 'потеря индекса не снимает с поставки всю базу'
 
 Write-Host ''
 if ($script:failed -gt 0) { Write-Host "Провалено проверок: $script:failed" -ForegroundColor Red; exit 1 }

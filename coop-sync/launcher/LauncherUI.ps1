@@ -117,7 +117,7 @@ $fontTitle = New-Object Drawing.Font('Segoe UI Semibold', 15)
 $fontLog   = New-Object Drawing.Font('Consolas', 9)
 
 $form = New-Object Windows.Forms.Form
-$form.Text = 'GTA Co-op Launcher 0.7.0'
+$form.Text = 'GTA Co-op Launcher 0.8.0'
 $form.ClientSize = New-Object Drawing.Size(860, 620)
 $form.MinimumSize = New-Object Drawing.Size(810, 596)
 $form.StartPosition = 'CenterScreen'
@@ -331,10 +331,51 @@ $btnPlay.Text = '▶   Запустить игру'
 Set-Primary $btnPlay
 $logTitle = New-Caption $form 'Журнал запуска' 22 397 $bold $colText
 $copyLog = New-DarkButton 'Копировать журнал' 658 388 178 'Top, Right'
-$copyLog.Add_Click({
+$saveReport = New-DarkButton 'Диагностика ZIP' 484 388 166 'Top, Right'
+$tip.SetToolTip($copyLog,'Скопировать журнал окна, логи игры и сведения о ПК. Проверьте личные данные перед отправкой.')
+$tip.SetToolTip($saveReport,'Сохранить тот же отчёт в ZIP и показать в проводнике. Ничего не отправляется.')
+$script:reportWorker = $null
+$reportTimer = New-Object Windows.Forms.Timer
+$reportTimer.Interval = 150
+function Reset-Report {
+    $reportTimer.Stop()
+    if ($script:reportWorker) { $script:reportWorker.Dispose(); $script:reportWorker = $null }
+    $saveReport.Enabled = $copyLog.Enabled = $true
+}
+function Start-Report([bool]$save) {
+    if ($script:reportWorker) { return }
+    $saveReport.Enabled = $copyLog.Enabled = $false
+    Set-Status 'Собираю журналы и сведения о ПК…' $colDim
     try {
-        if ($log.TextLength) { [Windows.Forms.Clipboard]::SetText($log.Text); Set-Status 'Журнал скопирован.' $colGreen }
-    } catch { Set-Status 'Не удалось открыть буфер обмена.' $colYellow }
+        $params = @{ WindowLog=$log.Text; Title=$form.Text; GameRoot='' }
+        if ($SelfTest) { $params.SkipHardware = $true }
+        if (Test-GameDir $txtDir.Text.Trim()) { $params.GameRoot = $txtDir.Text.Trim() }
+        if ($save) { $params.ArchiveDir = Join-Path $env:LOCALAPPDATA 'GTACoopLauncher\Reports' }
+        $script:reportWorker = [powershell]::Create()
+        [void]$script:reportWorker.AddCommand((Join-Path $PSScriptRoot 'Diagnostics.ps1')).AddParameters($params)
+        $script:reportTask = $script:reportWorker.BeginInvoke()
+        $reportTimer.Start()
+    } catch { Reset-Report; Set-Status 'Не удалось начать диагностику.' $colRed }
+}
+$copyLog.Add_Click({ Start-Report $false })
+$saveReport.Add_Click({ Start-Report $true })
+$reportTimer.Add_Tick({
+    if (!$script:reportTask.IsCompleted) { return }
+    try {
+        $result = $script:reportWorker.EndInvoke($script:reportTask)[0]
+        if (!$result) { throw 'Empty report' }
+        if ($result.Zip) {
+            Set-Status "ZIP сохранён в %LOCALAPPDATA%\GTACoopLauncher\Reports. Файлов логов: $($result.CountFiles)." $colGreen
+            Start-Process explorer.exe -ArgumentList ('/select,"' + $result.Zip + '"')
+        } elseif ($SelfTest) {
+            $script:testReport = $result
+        } else {
+            try { [Windows.Forms.Clipboard]::SetText($result.Text) }
+            catch { Set-Status 'Буфер обмена занят. Повторите копирование или сохраните ZIP.' $colYellow; return }
+            Set-Status "Отчёт скопирован. Файлов логов: $($result.CountFiles). Проверьте личные данные перед отправкой." $colGreen
+        }
+    } catch { Set-Status "Ошибка диагностики: $($_.Exception.Message)" $colRed }
+    finally { Reset-Report }
 })
 $form.KeyPreview = $true
 $form.Add_KeyDown({
@@ -363,7 +404,7 @@ $modsPanel.Anchor = 'Top, Bottom, Left, Right'
 $modsPanel.Visible = $false
 $form.Controls.Add($modsPanel)
 $modsPanel.BringToFront()
-$mainControls = @($lblDir,$txtDir,$btnBrowse,$btnCheck,$btnUpdate,$btnFix,$hero,$log,$logTitle,$copyLog)
+$mainControls = @($lblDir,$txtDir,$btnBrowse,$btnCheck,$btnUpdate,$btnFix,$hero,$log,$logTitle,$copyLog,$saveReport)
 
 function New-ModLabel($text,$x,$y) {
     $label = New-Object Windows.Forms.Label
@@ -964,6 +1005,14 @@ if ($SelfTest) {
             [IO.File]::WriteAllText("$fake\models\gta3.img",'')
             $txtDir.Text = $fake
             if ((Read-GameFolder) -ne $fake) { throw 'Saved path' }
+            [IO.File]::WriteAllText("$fake\cleo.log",'test diagnostic')
+            Start-Report $false
+            $deadline = (Get-Date).AddSeconds(25)
+            while ($script:reportWorker -and (Get-Date) -lt $deadline) {
+                [Windows.Forms.Application]::DoEvents()
+                Start-Sleep -Milliseconds 30
+            }
+            if ($script:testReport.Text -notmatch 'test diagnostic' -or !$copyLog.Enabled) { throw 'Diagnostics failed' }
             $txtDir.Text = ''
             if ((Read-GameFolder) -ne $fake) { throw 'Blank erased path' }
             $txtDir.Text = $fake
@@ -986,6 +1035,7 @@ if ($SelfTest) {
             Start-SelectedGame
             if ($script:route -ne 'sync') { throw 'Repair required' }
         } finally {
+            [IO.File]::Delete("$fake\cleo.log")
             [IO.File]::Delete("$fake\CoopLauncher\state.json")
             if ([IO.Directory]::Exists("$fake\CoopLauncher")) { [IO.Directory]::Delete("$fake\CoopLauncher") }
             [IO.File]::Delete("$fake\gta-sa.exe")
@@ -998,6 +1048,8 @@ if ($SelfTest) {
     [IO.File]::Delete($script:SettingsFile)
     if ($btnFix.Right -gt $chkLocal.Left) { throw 'Button overlap' }
 } else { [void]$form.ShowDialog() }
+Reset-Report
+$reportTimer.Dispose()
 $versionTimer.Dispose()
 if ($script:VersionClient) { $script:VersionClient.CancelAsync(); $script:VersionClient.Dispose() }
 $skyline.Dispose()

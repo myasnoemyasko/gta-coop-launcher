@@ -4,7 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyVersion("0.7.0.0")]
+[assembly: AssemblyVersion("0.8.0.0")]
 [assembly: AssemblyTitle("GTA Co-op Launcher")]
 internal static class Launcher {
     [STAThread]
@@ -12,7 +12,7 @@ internal static class Launcher {
         if (args.Length == 0 && Updates.Check()) return 0;
         string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                                   "GTACoopLauncher", Guid.NewGuid().ToString("N"));
-        string[] files = {"LauncherUI.ps1", "CoopLauncher.ps1"};
+        string[] files = {"LauncherUI.ps1", "CoopLauncher.ps1", "Diagnostics.ps1"};
         try {
             Directory.CreateDirectory(dir);
             foreach (string name in files) {

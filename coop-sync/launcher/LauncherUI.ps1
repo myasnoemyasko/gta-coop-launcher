@@ -116,7 +116,7 @@ $fontTitle = New-Object Drawing.Font('Segoe UI Semibold', 15)
 $fontLog   = New-Object Drawing.Font('Consolas', 9)
 
 $form = New-Object Windows.Forms.Form
-$form.Text = 'GTA Co-op Launcher'
+$form.Text = 'GTA Co-op Launcher 0.4.0'
 $form.ClientSize = New-Object Drawing.Size(620, 470)
 $form.MinimumSize = New-Object Drawing.Size(560, 420)
 $form.StartPosition = 'CenterScreen'

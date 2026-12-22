@@ -117,9 +117,9 @@ $fontTitle = New-Object Drawing.Font('Segoe UI Semibold', 15)
 $fontLog   = New-Object Drawing.Font('Consolas', 9)
 
 $form = New-Object Windows.Forms.Form
-$form.Text = 'GTA Co-op Launcher 0.5.0'
-$form.ClientSize = New-Object Drawing.Size(620, 470)
-$form.MinimumSize = New-Object Drawing.Size(640, 420)
+$form.Text = 'GTA Co-op Launcher 0.6.0'
+$form.ClientSize = New-Object Drawing.Size(620, 540)
+$form.MinimumSize = New-Object Drawing.Size(640, 510)
 $form.StartPosition = 'CenterScreen'
 $form.BackColor = $colBack
 $form.ForeColor = $colText
@@ -134,12 +134,6 @@ $title.AutoSize = $true
 $title.Location = New-Object Drawing.Point(16, 12)
 $form.Controls.Add($title)
 
-$subtitle = New-Object Windows.Forms.Label
-$subtitle.Text = 'Общая сборка · SA:COOP, CoopHub, MoonLoader и Mod Loader'
-$subtitle.ForeColor = $colDim
-$subtitle.AutoSize = $true
-$subtitle.Location = New-Object Drawing.Point(19, 44)
-$form.Controls.Add($subtitle)
 
 $lblDir = New-Object Windows.Forms.Label
 $lblDir.Text = 'Папка игры:'
@@ -198,7 +192,7 @@ $form.Controls.Add($progress)
 
 $log = New-Object Windows.Forms.RichTextBox
 $log.Location = New-Object Drawing.Point(18, 212)
-$log.Size = New-Object Drawing.Size(584, 220)
+$log.Size = New-Object Drawing.Size(584, 290)
 $log.Anchor = 'Top, Bottom, Left, Right'
 $log.ReadOnly = $true
 $log.BackColor = [Drawing.Color]::FromArgb(16, 16, 20)
@@ -231,6 +225,123 @@ $script:Counts    = $null
 $script:PlanTotal = 0
 $script:Loaded    = 0
 $script:DirHintShown = $false   # в строке состояния подсказка о папке игры
+
+$homeTab = New-DarkButton 'Запуск' 18 42 110
+$modsTab = New-DarkButton 'Менеджер модов' 134 42 154
+$homeTab.ForeColor = $colAccent
+$modsPanel = New-Object Windows.Forms.Panel
+$modsPanel.Location = New-Object Drawing.Point(0,77)
+$modsPanel.Size = New-Object Drawing.Size(620,432)
+$modsPanel.Anchor = 'Top, Bottom, Left, Right'
+$modsPanel.Visible = $false
+$form.Controls.Add($modsPanel)
+$modsPanel.BringToFront()
+$mainControls = @($lblDir,$txtDir,$btnBrowse,$btnCheck,$btnUpdate,$btnFix,$btnPlay,$log)
+
+function New-ModLabel($text,$x,$y) {
+    $label = New-Object Windows.Forms.Label
+    $label.Text = $text
+    $label.Location = New-Object Drawing.Point($x,$y)
+    $label.AutoSize = $true
+    $label.ForeColor = $colDim
+    $modsPanel.Controls.Add($label)
+    return $label
+}
+function New-ModList($x,$width,$anchor) {
+    $list = New-Object Windows.Forms.CheckedListBox
+    $list.Location = New-Object Drawing.Point($x,30)
+    $list.Size = New-Object Drawing.Size($width,318)
+    $list.Anchor = $anchor
+    $list.IntegralHeight = $false
+    $list.HorizontalScrollbar = $true
+    $list.CheckOnClick = $true
+    $list.BackColor = $colPanel
+    $list.ForeColor = $colText
+    $list.BorderStyle = 'None'
+    $modsPanel.Controls.Add($list)
+    return ,$list
+}
+$folderTitle = New-ModLabel 'Папки Mod Loader' 18 5
+$asiTitle = New-ModLabel 'Плагины ASI' 294 5
+$folderList = New-ModList 18 264 'Top, Bottom, Left'
+$asiList = New-ModList 294 308 'Top, Bottom, Left, Right'
+$modHint = New-ModLabel 'Галочка разрешает загрузку. Отключение папки выключает и её плагины.' 18 355
+$modHint.Anchor = 'Bottom, Left'
+$allMods = New-DarkButton 'Включить всё' 18 389 145 'Bottom, Left'
+$resetMods = New-DarkButton 'Сбросить правки' 170 389 150 'Bottom, Left'
+$applyMods = New-DarkButton 'Применить' 450 389 152 'Bottom, Right'
+$applyMods.ForeColor = $colAccent
+foreach ($control in @($allMods,$resetMods,$applyMods)) { $modsPanel.Controls.Add($control) }
+$script:selection = $null
+$script:modApi = $null
+function Load-ModList {
+    $folderList.Items.Clear()
+    $asiList.Items.Clear()
+    $script:selection = $null
+    $applyMods.Enabled = $false
+    try {
+        if (!$script:modApi) {
+            $script:modApi = New-Module -ArgumentList $script:LauncherScript -ScriptBlock {
+                param($file)
+                . $file
+                Export-ModuleMember -Function Get-ModSelection,Save-ModSelection
+            }
+        }
+        $script:selection = & $script:modApi {param($game) Get-ModSelection $game} ([IO.Path]::GetFullPath($txtDir.Text.Trim()).TrimEnd('\'))
+        foreach ($name in $script:selection.Folders) {
+            [void]$folderList.Items.Add($name,($name -notin $script:selection.Disabled))
+        }
+        $script:asiKeys = @($script:selection.Plugins.Keys | Sort-Object)
+        foreach ($key in $script:asiKeys) {
+            $label = [IO.Path]::GetFileName($key)
+            if ($key.Contains('/')) { $label += '  ·  ' + ($key.Split('/')[-2]) }
+            [void]$asiList.Items.Add($label,[bool]$script:selection.Plugins[$key])
+        }
+        $folderTitle.Text = "Папки Mod Loader  ·  $($folderList.Items.Count)"
+        $asiTitle.Text = "Плагины ASI  ·  $($asiList.Items.Count)"
+        $applyMods.Enabled = $true
+        Set-Status 'Ядро SA:COOP, CLEO, MoonLoader и Mod Loader защищены.' $colDim
+    } catch { Set-Status $_.Exception.Message $colRed }
+}
+$modsTab.Add_Click({
+    if ($modsPanel.Visible) { return }
+    $modsPanel.Visible = $true
+    $homeTab.ForeColor = $colText
+    $modsTab.ForeColor = $colAccent
+    foreach ($b in $mainControls) { $b.Visible = $false }
+    $chkLocal.Visible = $false
+    Load-ModList
+})
+$homeTab.Add_Click({
+    if (!$modsPanel.Visible) { return }
+    $modsPanel.Visible = $false
+    foreach ($b in $mainControls) { $b.Visible = $true }
+    $chkLocal.Visible = [bool]$script:ProjectRoot
+    $homeTab.ForeColor = $colAccent
+    $modsTab.ForeColor = $colText
+    Update-Buttons
+    Show-BuildInfo
+})
+$resetMods.Add_Click({ Load-ModList })
+$allMods.Add_Click({
+    foreach ($list in @($folderList,$asiList)) {
+        for ($i=0; $i -lt $list.Items.Count; $i++) { $list.SetItemChecked($i,$true) }
+    }
+})
+$applyMods.Add_Click({
+    if (!$script:selection) { return }
+    try {
+        $off = @()
+        $enabled = @{}
+        for ($i=0; $i -lt $folderList.Items.Count; $i++) {
+            if (!$folderList.GetItemChecked($i)) { $off += $folderList.Items[$i] }
+        }
+        for ($i=0; $i -lt $asiList.Items.Count; $i++) { $enabled[$script:asiKeys[$i]] = $asiList.GetItemChecked($i) }
+        & $script:modApi {param($game,$sel,$disabled,$active) Save-ModSelection $game $sel $disabled $active} ([IO.Path]::GetFullPath($txtDir.Text.Trim()).TrimEnd('\')) $script:selection $off $enabled
+        Load-ModList
+        if ($script:selection) { Set-Status 'Сохранено. Изменения вступят в силу при следующем запуске.' $colGreen }
+    } catch { [void][Windows.Forms.MessageBox]::Show($form,$_.Exception.Message,'Менеджер модов','OK','Warning') }
+})
 
 function Set-Status {
     param([string]$Text, [Drawing.Color]$Color = $colText)
@@ -285,6 +396,7 @@ function Update-Buttons {
     $dir  = $txtDir.Text.Trim()
     $ok   = Test-GameDir $dir
     $btnBrowse.Enabled = -not $busy
+    $modsTab.Enabled = !$busy -and $ok
     $txtDir.ReadOnly   = $busy
     $chkLocal.Enabled  = -not $busy
     $btnCheck.Enabled  = (-not $busy) -and $ok
@@ -509,6 +621,7 @@ function Get-AvailableBuild {
 }
 
 function Show-BuildInfo {
+    if ($modsPanel.Visible) { return }
     if ($script:Job -or $script:GameProcess -or !(Test-GameDir $txtDir.Text.Trim())) { return }
     $installed = Get-InstalledBuild
     $available = Get-AvailableBuild
@@ -578,7 +691,12 @@ function Start-VerifiedGame {
     $exe = Get-GameExecutable $dir
     if (-not $exe) { Update-Buttons; return }
     try {
-        $script:GameProcess = Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru -ErrorAction Stop
+        $options = @{}
+        $profileFile = Join-Path $dir 'modloader\.profiles\GTACoopLauncher.ini'
+        if ([IO.File]::Exists($profileFile) -and [IO.File]::ReadAllLines($profileFile,[Text.Encoding]::Default).Length -gt 4) {
+            $options.ArgumentList = '-modprof GTACoopLauncher'
+        }
+        $script:GameProcess = Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru -ErrorAction Stop @options
         Update-Buttons
         $gameTimer.Start()
         Set-Status ("Запущено: " + [IO.Path]::GetFileName($exe)) $colGreen

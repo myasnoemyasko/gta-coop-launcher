@@ -47,7 +47,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$script:LauncherVersion = '0.4.1'
+$script:LauncherVersion = '0.6.0'
 $script:ManifestSchema  = 1
 $script:RepoSubdir      = 'coop-sync'          # всё наше лежит в этой папке репозитория
 $script:WorkDirName     = 'CoopLauncher'       # служебная папка внутри папки игры
@@ -84,6 +84,7 @@ $script:ProtectedNames = @('coopchaos.rotation')
 function Get-ProtectionReason {
     param([Parameter(Mandatory)][string]$RelPath)
     $p = $RelPath.ToLowerInvariant()
+    if ($p.EndsWith('.coop-off')) { return 'служебное расширение менеджера модов' }
     foreach ($prefix in $script:ProtectedPrefixes) {
         if ($p.StartsWith($prefix.ToLowerInvariant())) { return "защищённая папка '$prefix'" }
     }
@@ -136,6 +137,23 @@ function Resolve-ManagedPath {
 }
 
 # Есть ли по пути что-либо, включая «битую» ссылку (Test-Path её не видит).
+function Test-OptionalAsi([string]$Rel) {
+    return ($Rel -match '^(?:scripts/|modloader/[^./][^/]*/(?:[^/]+/)*)?[^/]+\.asi$' -and
+        [IO.Path]::GetFileName($Rel) -notin 'coop.asi','modloader.asi','CLEO.asi','MoonLoader.asi')
+}
+
+function Resolve-ModTarget([string]$Root,[string]$Rel,[switch]$KeepOff) {
+    $normal = Resolve-ManagedPath $Root $Rel
+    if (Test-OptionalAsi $Rel) {
+        $off = Resolve-ManagedPath $Root "$Rel.coop-off"
+        if ($KeepOff -or (Test-PathEntry $off)) {
+            if (Test-PathEntry $normal) { throw "Конфликт версий ASI: $Rel" }
+            return $off
+        }
+    }
+    return $normal
+}
+
 function Test-PathEntry {
     param([Parameter(Mandatory)][string]$Path)
     try { $null = [IO.File]::GetAttributes($Path); return $true }
@@ -370,7 +388,7 @@ function Read-Manifest {
         $sha  = Get-JsonProperty $f 'sha256'
         $size = Get-JsonProperty $f 'size'
         if (-not ($rel -is [string])) { throw 'Запись в files без строкового path. Обновление остановлено.' }
-        $resolved = Resolve-ManagedPath -Root $script:Root -RelPath $rel
+        $resolved = Resolve-ModTarget $script:Root $rel
         $why = Get-ProtectionReason $rel
         if ($why) { throw "Манифест пытается управлять '$rel' ($why). Обновление остановлено." }
         if (-not ($sha -is [string]) -or $sha -cnotmatch '^[0-9a-f]{64}$') { throw "У '$rel' неверный sha256." }
@@ -662,7 +680,7 @@ function Invoke-CoopSync {
                 if ($managed.ContainsKey($key) -or $removeSeen.ContainsKey($key)) { continue }
                 $removeSeen[$key] = $true
                 if (Get-ProtectionReason $rel) { Write-Log "Пропуск удаления '$rel': защищённый файл." 'DarkYellow'; continue }
-                try { $full = Resolve-ManagedPath -Root $script:Root -RelPath $rel }
+                try { $full = Resolve-ModTarget $script:Root $rel }
                 catch { Write-Log "Пропуск удаления: $($_.Exception.Message)" 'DarkYellow'; continue }
                 if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { continue }
                 $cur = Get-Sha256 $full
@@ -813,7 +831,7 @@ function Invoke-CoopSync {
 # путь по-прежнему внутри игры и без ссылок, файл на месте, SHA-256 тот же, что при планировании.
 function Assert-PlanSource {
     param([Parameter(Mandatory)]$Item)
-    try { $full = Resolve-ManagedPath -Root $script:Root -RelPath $Item.Path }
+    try { $full = Resolve-ModTarget $script:Root $Item.Path }
     catch { throw "Assert-Plan: $($_.Exception.Message) Условия изменились после проверки, обновление прервано." }
     if ($full -ne $Item.Full) { throw "Assert-Plan: путь '$($Item.Path)' изменился после проверки." }
     if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { throw "Assert-Plan: '$($Item.Path)' исчез после проверки, обновление прервано." }
@@ -824,7 +842,7 @@ function Assert-PlanSource {
 # место свободно (прежняя версия уже в backup), загруженный файл не подменён.
 function Assert-PlanTarget {
     param([Parameter(Mandatory)]$Item)
-    try { $full = Resolve-ManagedPath -Root $script:Root -RelPath $Item.Path }
+    try { $full = Resolve-ModTarget $script:Root $Item.Path -KeepOff:($Item.Full.EndsWith('.coop-off')) }
     catch { throw "Assert-Plan: $($_.Exception.Message) Условия изменились после проверки, обновление прервано." }
     if ($full -ne $Item.Full) { throw "Assert-Plan: путь '$($Item.Path)' изменился после проверки." }
     if (Test-PathEntry $full) { throw "Assert-Plan: по пути '$($Item.Path)' появился файл после проверки, обновление прервано. Файл не тронут." }
@@ -847,6 +865,89 @@ function Save-State {
     }
     try { Write-Utf8File $Path (ConvertTo-Json -InputObject $obj -Depth 4) }
     catch { throw (New-Object IO.IOException ("Save-State: не удалось записать state.json ($($_.Exception.Message))", $_.Exception)) }
+}
+
+function Get-ModSelection([string]$Game) {
+    if (Test-ReparsePoint $Game) { throw 'Папка игры является ссылкой.' }
+    $profile = Resolve-ManagedPath $Game 'modloader/.profiles/GTACoopLauncher.ini'
+    $encoding = [Text.Encoding]::Default
+    $disabled = @()
+    $signature = '; GTA Co-op Launcher 1'
+    $previous = ''
+    if (Test-PathEntry $profile) {
+        $previous = Get-Sha256 $profile
+        $lines = [IO.File]::ReadAllLines($profile,$encoding)
+        if (!$lines.Length -or $lines[0] -cne $signature) { throw 'Профиль GTACoopLauncher.ini создан другой программой.' }
+        $disabled = @($lines | Select-Object -Skip 4 | Where-Object { $_ })
+    }
+    $folders = @()
+    $dirs = @($Game)
+    if ([IO.Directory]::Exists("$Game\scripts") -and !(Test-ReparsePoint "$Game\scripts")) { $dirs += "$Game\scripts" }
+    if ([IO.Directory]::Exists("$Game\modloader")) {
+        foreach ($sub in [IO.Directory]::GetDirectories("$Game\modloader")) {
+            $name = [IO.Path]::GetFileName($sub)
+            if ($name.StartsWith('.') -or (Test-ReparsePoint $sub)) { continue }
+            $folders += $name
+            $dirs += $sub
+        }
+    }
+    $plugins = @{}
+    foreach ($dir in $dirs) {
+        foreach ($file in [IO.Directory]::GetFiles($dir)) {
+            if ($file -notmatch '\.asi(\.coop-off)?$') { continue }
+            $key = $file.Substring($Game.TrimEnd('\').Length+1).Replace('\','/') -replace '\.coop-off$',''
+            if (!(Test-OptionalAsi $key) -or (Get-ProtectionReason $key)) { continue }
+            $target = Resolve-ModTarget $Game $key
+            $plugins[$key] = !$target.EndsWith('.coop-off')
+        }
+    }
+    return @{Folders=@($folders | Sort-Object); Disabled=$disabled; Plugins=$plugins; Profile=$profile; Previous=$previous; Signature=$signature}
+}
+
+function Save-ModSelection([string]$Game,$Selection,[string[]]$Disabled,[hashtable]$Enabled) {
+    if (Get-Process -Name $script:GameProcesses -ErrorAction SilentlyContinue) { throw 'Закройте игру и сервер перед изменением модов.' }
+    $script:Root = $Game
+    $work = Join-Path $Game 'CoopLauncher'
+    New-ServiceDir $work
+    $lockPath = Join-Path $work 'launcher.lock'
+    Assert-ServicePath $lockPath
+    $lock = [IO.File]::Open($lockPath,'OpenOrCreate','ReadWrite','None')
+    $moves = New-Object Collections.ArrayList
+    $temp = $null
+    try {
+        $now = Get-ModSelection $Game
+        if ($now.Profile -ne $Selection.Profile -or $now.Previous -ne $Selection.Previous) { throw 'Профиль изменился. Откройте вкладку заново.' }
+        $encoding = [Text.Encoding]::Default
+        $names = @($now.Disabled | Where-Object { $_ -notin $now.Folders }) + @($Disabled | Where-Object { $_ })
+        foreach ($name in $names) {
+            if ($name -match '[;#*?\[\]\\/\r\n=]' -or $encoding.GetString($encoding.GetBytes($name)) -cne $name) {
+                throw "Mod Loader не поддерживает это имя в профиле: $name"
+            }
+        }
+        foreach ($key in $Enabled.Keys) {
+            if (!$now.Plugins.ContainsKey($key) -or $now.Plugins[$key] -ne $Selection.Plugins[$key]) { throw "Состояние изменилось: $key" }
+            if ($now.Plugins[$key] -eq $Enabled[$key]) { continue }
+            $from = Resolve-ModTarget $Game $key
+            $to = Resolve-ManagedPath $Game $(if ($Enabled[$key]) { $key } else { "$key.coop-off" })
+            [IO.File]::Move($from,$to)
+            [void]$moves.Add(@{From=$from;To=$to})
+        }
+        if (($names -join "`n") -cne ($now.Disabled -join "`n")) {
+            $lines = @($now.Signature,'[Profiles.GTACoopLauncher.Config]','Parents = $Current','[Profiles.GTACoopLauncher.IgnoreMods]') + $names
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($now.Profile))
+            $path = Resolve-ManagedPath $Game 'modloader/.profiles/GTACoopLauncher.ini'
+            $temp = Resolve-ManagedPath $Game ('modloader/.profiles/' + [guid]::NewGuid() + '.tmp')
+            [IO.File]::WriteAllLines($temp,[string[]]$lines,$encoding)
+            if ($now.Previous) { [IO.File]::Replace($temp,$path,[NullString]::Value) }
+            else { [IO.File]::Move($temp,$path) }
+        }
+    } catch {
+        for ($i=$moves.Count-1; $i -ge 0; $i--) { [IO.File]::Move($moves[$i].To,$moves[$i].From) }
+        throw
+    } finally {
+        $lock.Dispose()
+        if ($temp -and [IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
+    }
 }
 
 # При dot-source (tools\Build-Manifest.ps1) нужны только функции.

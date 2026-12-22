@@ -633,6 +633,24 @@ Check ($hub.Count -eq 1 -and $hub[0].sha256 -eq (ShaText 'hub v9')) 'файл и
 Check ((Run-Launcher @('-BeforePlay')) -eq 3) 'отсутствие зависимости блокирует запуск'
 Put "$game\coop.asi" 'coop'
 Check ((Run-Launcher @('-BeforePlay')) -eq 0) 'после установки зависимости синхронизация разрешена'
+Write-Host 'Менеджер модов'
+Put "$game\modloader\HD радар\test.txd" 'texture'
+Put "$game\modloader\modloader.ini" 'custom'
+Put "$srcKit\mod\sample.asi" 'plugin1'
+Build '19.1'
+Check ((Run-Launcher) -eq 0) 'установка ASI'
+$selection = Get-ModSelection $game
+Check (!$selection.Plugins.ContainsKey('coop.asi')) 'ядро кооператива защищено'
+Save-ModSelection $game $selection @('HD радар') @{'sample.asi'=$false}
+$selection = Get-ModSelection $game
+Check ('HD радар' -in $selection.Disabled -and !$selection.Plugins['sample.asi']) 'профиль и ASI сохранены'
+Check ((Text "$game\modloader\modloader.ini") -eq 'custom') 'исходный профиль не изменён'
+Put "$srcKit\mod\sample.asi" 'plugin2'
+Build '19.2'
+Check ((Run-Launcher) -eq 0) 'обновление отключённого плагина'
+Check (!(Test-Path "$game\sample.asi") -and (Text "$game\sample.asi.coop-off") -eq 'plugin2') 'обновление не включает ASI'
+Save-ModSelection $game $selection @() @{'sample.asi'=$true}
+Check ((Text "$game\sample.asi") -eq 'plugin2' -and !(Get-ModSelection $game).Disabled.Count) 'включение папки и новой версии ASI'
 Put $baseFile ('[{"path":"modloader/test.asi","size":6,"sha256":"' + $hubHash + '"}]')
 Build '20'
 Check ((Run-Launcher @('-BeforePlay')) -ne 0) 'архив отсутствует, установка отменена'

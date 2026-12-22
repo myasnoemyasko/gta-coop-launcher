@@ -191,6 +191,8 @@ Put "$game\moonloader\CoopHub.lua" 'hub edited by user'
 
 Check ((Run-Launcher @('-BeforePlay')) -eq 3) 'конфликт блокирует запуск до применения'
 Check (!(Test-Path "$game\CoopSave\save.lua")) 'до разрешения конфликта план не применён'
+Check ((Run-Launcher @('-DryRun','-BeforePlay')) -eq 3) 'параллельная проверка распознаёт конфликт до запуска'
+Check (!(Test-Path "$game\CoopSave\save.lua")) 'проверка не установила отсутствующий файл'
 Write-Host '1. Первая установка'
 Check ((Run-Launcher) -eq 0) 'код выхода 0'
 Check ((Text "$game\moonloader\CoopHub.lua") -ceq 'hub edited by user') 'файл с неизвестным SHA-256 по пути мода не заменён (конфликт)'

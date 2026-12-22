@@ -47,7 +47,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$script:LauncherVersion = '0.3.0'
+$script:LauncherVersion = '0.4.1'
 $script:ManifestSchema  = 1
 $script:RepoSubdir      = 'coop-sync'          # всё наше лежит в этой папке репозитория
 $script:WorkDirName     = 'CoopLauncher'       # служебная папка внутри папки игры
@@ -118,20 +118,20 @@ function Resolve-ManagedPath {
     param([Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][string]$RelPath)
     $err = Test-RelPathSyntax $RelPath
     if ($err) { throw "Путь '$RelPath' отклонён: $err." }
-    $full = [IO.Path]::GetFullPath((Join-Path $Root ($RelPath.Replace('/', '\'))))
+    $full = [IO.Path]::GetFullPath(([IO.Path]::Combine($Root,$RelPath.Replace('/', '\'))))
     if (-not $full.StartsWith($Root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
         throw "Путь '$RelPath' выходит за пределы папки игры."
     }
     # Симлинки и junction внутри пути могут увести запись наружу.
-    $dir = Split-Path $full -Parent
+    $dir = [IO.Path]::GetDirectoryName($full)
     while ($dir -and $dir.Length -gt $Root.TrimEnd('\').Length) {
         if (Test-ReparsePoint $dir) {
             throw "Путь '$RelPath' проходит через ссылку (symlink/junction) '$dir'."
         }
-        $dir = Split-Path $dir -Parent
+        $dir = [IO.Path]::GetDirectoryName($dir)
     }
     if (Test-ReparsePoint $full) { throw "Файл '$RelPath' является ссылкой." }
-    if (Test-Path -LiteralPath $full -PathType Container) { throw "По пути '$RelPath' лежит папка, а не файл." }
+    if ([IO.Directory]::Exists($full)) { throw "По пути '$RelPath' лежит папка, а не файл." }
     return $full
 }
 
@@ -161,6 +161,24 @@ public static class CoopReparseTag {
     static extern IntPtr FindFirstFileW(string lpFileName, out WIN32_FIND_DATAW lpFindFileData);
     [DllImport("kernel32.dll")]
     static extern bool FindClose(IntPtr hFindFile);
+    public static string[] HashFiles(string root, string[] paths) {
+        string[] hashes = new string[paths.Length];
+        var opts = new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 };
+        System.Threading.Tasks.Parallel.For(0, paths.Length, opts, i => {
+            var path = paths[i];
+            try {
+                for (string p = path; p.Length > root.Length; p = System.IO.Path.GetDirectoryName(p)) {
+                    if ((System.IO.File.GetAttributes(p) & System.IO.FileAttributes.ReparsePoint) != 0 &&
+                        (Get(p) & 0x20000000) != 0) throw new System.IO.IOException("Link: " + p);
+                }
+                using (var stream = System.IO.File.OpenRead(path))
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                    hashes[i] = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
+            } catch (System.IO.FileNotFoundException) {
+            } catch (System.IO.DirectoryNotFoundException) {}
+        });
+        return hashes;
+    }
     public static long Get(string path) {
         WIN32_FIND_DATAW d;
         IntPtr h = FindFirstFileW(path, out d);
@@ -236,7 +254,7 @@ function Get-Sha256 {
     param([Parameter(Mandatory)][string]$Path)
     $sha = [Security.Cryptography.SHA256]::Create()
     $fs = [IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
-    try { return (-join ($sha.ComputeHash($fs) | ForEach-Object { $_.ToString('x2') })) }
+    try { return [BitConverter]::ToString($sha.ComputeHash($fs)).Replace('-','').ToLowerInvariant() }
     finally { $fs.Dispose(); $sha.Dispose() }
 }
 
@@ -352,7 +370,7 @@ function Read-Manifest {
         $sha  = Get-JsonProperty $f 'sha256'
         $size = Get-JsonProperty $f 'size'
         if (-not ($rel -is [string])) { throw 'Запись в files без строкового path. Обновление остановлено.' }
-        $null = Resolve-ManagedPath -Root $script:Root -RelPath $rel
+        $resolved = Resolve-ManagedPath -Root $script:Root -RelPath $rel
         $why = Get-ProtectionReason $rel
         if ($why) { throw "Манифест пытается управлять '$rel' ($why). Обновление остановлено." }
         if (-not ($sha -is [string]) -or $sha -cnotmatch '^[0-9a-f]{64}$') { throw "У '$rel' неверный sha256." }
@@ -362,7 +380,7 @@ function Read-Manifest {
         $seen[$key] = $true
         $origin = Get-JsonProperty $f 'source'
         if ($null -ne $origin -and ($origin -isnot [string] -or $origin -ne 'base')) { throw "Неизвестный источник: $rel" }
-        $files += [pscustomobject]@{ Path = $rel; Sha256 = $sha; Size = [long]$size; Base = ($origin -eq 'base') }
+        $files += [pscustomobject]@{ Path = $rel; Sha256 = $sha; Full = $resolved; Size = [long]$size; Base = ($origin -eq 'base') }
     }
 
     # Необязательные разделы (retired, known, requires) можно не указывать,
@@ -463,7 +481,7 @@ function Remove-EmptyParents {
     while ($dir -and $dir.Length -gt $rootTrim.Length) {
         if (@(Get-ChildItem -LiteralPath $dir -Force).Count -gt 0) { break }
         Remove-Item -LiteralPath $dir -Force
-        $dir = Split-Path $dir -Parent
+        $dir = [IO.Path]::GetDirectoryName($dir)
     }
 }
 
@@ -613,14 +631,16 @@ function Invoke-CoopSync {
             # Такой файл не заменяется, а остаётся на месте с предупреждением.
             $conflicts = @{}
             $choices = New-Object Collections.ArrayList
+            $hashes = [CoopReparseTag]::HashFiles($script:Root, [string[]]@($manifest.Files | ForEach-Object Full))
+            $index = 0
             foreach ($f in $manifest.Files) {
                 $managed[$f.Path.ToLowerInvariant()] = $true
-                $full = Resolve-ManagedPath -Root $script:Root -RelPath $f.Path
-                if (-not (Test-PathEntry $full)) {
+                $full = $f.Full
+                $cur = $hashes[$index++]
+                if ($null -eq $cur) {
                     [void]$plan.Add([pscustomobject]@{ Action = 'add'; Path = $f.Path; Full = $full; Entry = $f; OldSha = $null })
                     continue
                 }
-                $cur = Get-Sha256 $full
                 if ($cur -eq $f.Sha256) { continue }
                 if (Test-KnownVersion $manifest.Known $f.Path $cur) {
                     [void]$plan.Add([pscustomobject]@{ Action = 'update'; Path = $f.Path; Full = $full; Entry = $f; OldSha = $cur })

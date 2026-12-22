@@ -4,7 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyVersion("0.4.1.0")]
 [assembly: AssemblyTitle("GTA Co-op Launcher")]
 internal static class Launcher {
     [STAThread]
@@ -23,7 +23,7 @@ internal static class Launcher {
             string game = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
             string ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
             var start = new ProcessStartInfo(ps, "-NoProfile -STA -ExecutionPolicy Bypass -File \"" +
-                Path.Combine(dir,files[0]) + "\" -GameDir \"" + game + "\\.\"");
+                Path.Combine(dir,files[0]) + "\" -LauncherDir \"" + game + "\\.\"");
             start.UseShellExecute = false;
             start.CreateNoWindow = true;
             start.WorkingDirectory = dir;

@@ -16,6 +16,7 @@
 [CmdletBinding()]
 param(
     [string]$GameDir,
+    [string]$LauncherDir,
     [switch]$SelfTest
 )
 
@@ -116,7 +117,7 @@ $fontTitle = New-Object Drawing.Font('Segoe UI Semibold', 15)
 $fontLog   = New-Object Drawing.Font('Consolas', 9)
 
 $form = New-Object Windows.Forms.Form
-$form.Text = 'GTA Co-op Launcher 0.4.0'
+$form.Text = 'GTA Co-op Launcher 0.4.1'
 $form.ClientSize = New-Object Drawing.Size(620, 470)
 $form.MinimumSize = New-Object Drawing.Size(560, 420)
 $form.StartPosition = 'CenterScreen'
@@ -247,8 +248,40 @@ function Add-LogLine {
     $log.ScrollToCaret()
 }
 
+$script:GameProcess = $null
+$script:SettingsFile = Join-Path $env:LOCALAPPDATA 'GTACoopLauncher\game-dir.txt'
+if ($SelfTest) { $script:SettingsFile = Join-Path $PSScriptRoot ('test-' + [guid]::NewGuid() + '.txt') }
+
+function Read-GameFolder {
+    try {
+        $path = [IO.File]::ReadAllText($script:SettingsFile).Trim()
+        if (Test-GameDir $path) { return $path }
+    } catch { return $null }
+}
+
+function Save-GameFolder {
+    $path = $txtDir.Text.Trim()
+    if (!(Test-GameDir $path)) { return }
+    try {
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:SettingsFile))
+        [IO.File]::WriteAllText($script:SettingsFile, [IO.Path]::GetFullPath($path))
+    } catch { Add-LogLine 'Не удалось сохранить папку игры.' $colYellow }
+}
+
+$gameTimer = New-Object Windows.Forms.Timer
+$gameTimer.Interval = 500
+function Update-GameStatus {
+    if (!$script:GameProcess -or !$script:GameProcess.HasExited) { return }
+    $gameTimer.Stop()
+    $script:GameProcess.Dispose()
+    $script:GameProcess = $null
+    Update-Buttons
+    Set-Status 'Игра закрыта. Можно запускать снова.' $colDim
+}
+$gameTimer.Add_Tick({ Update-GameStatus })
+
 function Update-Buttons {
-    $busy = $null -ne $script:Job
+    $busy = ($null -ne $script:Job) -or ($null -ne $script:GameProcess)
     $dir  = $txtDir.Text.Trim()
     $ok   = Test-GameDir $dir
     $btnBrowse.Enabled = -not $busy
@@ -443,7 +476,7 @@ $btnBrowse.Add_Click({
         }
     } finally { $dlg.Dispose() }
 })
-$txtDir.Add_TextChanged({ Update-Buttons })
+$txtDir.Add_TextChanged({ Update-Buttons; Save-GameFolder })
 $btnFix.Add_Click({ Start-LauncherJob 'fix' })
 $btnCheck.Add_Click({ Start-LauncherJob 'check' })
 $btnUpdate.Add_Click({ Start-LauncherJob 'update' })
@@ -453,7 +486,9 @@ function Start-VerifiedGame {
     $exe = Get-GameExecutable $dir
     if (-not $exe) { Update-Buttons; return }
     try {
-        Start-Process -FilePath $exe -WorkingDirectory $dir
+        $script:GameProcess = Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru -ErrorAction Stop
+        Update-Buttons
+        $gameTimer.Start()
         Set-Status ("Запущено: " + [IO.Path]::GetFileName($exe)) $colGreen
     } catch {
         Set-Status 'Не удалось запустить игру.' $colRed
@@ -480,7 +515,7 @@ $initial = $null
 $nearbyGame = if ($script:ProjectRoot -and -not $GameDir) {
     Join-Path (Split-Path $script:ProjectRoot -Parent) 'Grand Theft Auto San Andreas'
 }
-foreach ($d in @($GameDir, $PSScriptRoot, (Split-Path $PSScriptRoot -Parent), $nearbyGame)) {
+foreach ($d in @($GameDir, (Read-GameFolder), $LauncherDir, $PSScriptRoot, (Split-Path $PSScriptRoot -Parent), $nearbyGame)) {
     if ($d -and (Test-GameDir $d)) { $initial = $d; break }
 }
 if ($initial) { $txtDir.Text = [IO.Path]::GetFullPath($initial).TrimEnd('\') }
@@ -496,12 +531,18 @@ if ($SelfTest) {
     if ($btnFix.Enabled -or $btnPlay.Enabled) { throw 'Empty game path' }
     $txtDir.Text = Join-Path $PSScriptRoot 'missing path'
     if ($btnFix.Enabled -or $btnUpdate.Enabled) { throw 'Invalid game path' }
+    $dialog = New-GameFolderDialog ''
+    $dialog.Dispose()
     $fake = Join-Path $PSScriptRoot 'test game'
     if (!(Test-Path -LiteralPath $fake)) {
         try {
             [void][IO.Directory]::CreateDirectory("$fake\models")
             [IO.File]::WriteAllText("$fake\gta-sa.exe",'')
             [IO.File]::WriteAllText("$fake\models\gta3.img",'')
+            $txtDir.Text = $fake
+            if ((Read-GameFolder) -ne $fake) { throw 'Saved path' }
+            $txtDir.Text = ''
+            if ((Read-GameFolder) -ne $fake) { throw 'Blank erased path' }
             $txtDir.Text = $fake
             if (!$btnFix.Enabled -or (Get-GameExecutable $fake) -ne "$fake\gta-sa.exe") { throw 'Game path with spaces' }
         } finally {
@@ -511,7 +552,11 @@ if ($SelfTest) {
             [IO.Directory]::Delete($fake)
         }
     }
+    if (Read-GameFolder) { throw 'Stale game path' }
+    [IO.File]::Delete($script:SettingsFile)
     if ($btnFix.Right -gt $btnPlay.Left) { throw 'Button overlap' }
 } else { [void]$form.ShowDialog() }
+$gameTimer.Dispose()
+if ($script:GameProcess) { $script:GameProcess.Dispose() }
 $timer.Dispose()
 $form.Dispose()

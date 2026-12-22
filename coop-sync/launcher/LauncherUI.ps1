@@ -117,9 +117,9 @@ $fontTitle = New-Object Drawing.Font('Segoe UI Semibold', 15)
 $fontLog   = New-Object Drawing.Font('Consolas', 9)
 
 $form = New-Object Windows.Forms.Form
-$form.Text = 'GTA Co-op Launcher 0.4.1'
+$form.Text = 'GTA Co-op Launcher 0.5.0'
 $form.ClientSize = New-Object Drawing.Size(620, 470)
-$form.MinimumSize = New-Object Drawing.Size(560, 420)
+$form.MinimumSize = New-Object Drawing.Size(640, 420)
 $form.StartPosition = 'CenterScreen'
 $form.BackColor = $colBack
 $form.ForeColor = $colText
@@ -174,7 +174,7 @@ function New-DarkButton {
 }
 
 $btnBrowse = New-DarkButton 'Обзор…' 514 96 88 'Top, Right'
-$btnCheck  = New-DarkButton 'Проверить обновления' 18 136 180
+$btnCheck  = New-DarkButton 'Проверить целостность' 18 136 180
 $btnUpdate = New-DarkButton 'Обновить' 206 136 120
 $btnFix = New-DarkButton 'Конфликты' 334 136 110
 $btnPlay   = New-DarkButton 'Запустить игру' 452 136 150 'Top, Right'
@@ -221,7 +221,7 @@ $form.Controls.Add($status)
 $tip = New-Object Windows.Forms.ToolTip
 $tip.SetToolTip($btnCheck,  'Показать, какие файлы мода будут добавлены, обновлены или убраны. Ничего не меняет.')
 $tip.SetToolTip($btnUpdate, 'Применить обновление. Прежние версии файлов сохраняются в CoopLauncher\backup.')
-$tip.SetToolTip($btnPlay,   'Синхронизировать сборку и запустить gta-sa.exe.')
+$tip.SetToolTip($btnPlay,   'Быстрый запуск gta-sa.exe без повторного хеширования.')
 
 # ------------------------------------------------------------ логика окна ---
 
@@ -344,7 +344,7 @@ function Show-LauncherLine {
 }
 
 function Start-LauncherJob {
-    param([ValidateSet('check', 'update', 'play', 'fix')][string]$Kind)
+    param([ValidateSet('check', 'update', 'play', 'fix')][string]$Kind, [switch]$Confirmed)
     if ($script:Job) { return }
     $dir = $txtDir.Text.Trim()
     if (-not (Test-GameDir $dir)) { Update-Buttons; return }
@@ -352,7 +352,7 @@ function Start-LauncherJob {
         [void][Windows.Forms.MessageBox]::Show($form, "Не найден CoopLauncher.ps1 рядом с окном лаунчера:`n$script:LauncherScript", 'GTA Co-op Launcher', 'OK', 'Error')
         return
     }
-    if ($Kind -in @('update','play')) {
+    if (!$Confirmed -and $Kind -in @('update','play')) {
         $operation = if ($Kind -eq 'play') { 'Обновить сборку и запустить gta-sa.exe' } else { 'Обновить файлы мода' }
         $answer = [Windows.Forms.MessageBox]::Show($form,
             "$operation в папке:`n$dir`n`nИзменённые вами файлы не заменяются (будет показан конфликт), прежние версии сохраняются в CoopLauncher\backup. Игра должна быть закрыта.`n`nПродолжить?",
@@ -410,6 +410,9 @@ function Complete-LauncherJob {
     $tail = ''
     if ($extra.Count -gt 0) { $tail = ' (' + ($extra -join ', ') + ')' }
 
+    if ($code -eq 0) {
+        $script:NeedsRepair = ($kind -eq 'fix' -or $c.conflicts -gt 0 -or ($kind -eq 'check' -and $c.plan -gt 0))
+    } elseif ($kind -ne 'check') { $script:NeedsRepair = $true }
     if ($code -eq 3 -and $kind -eq 'play') {
         Set-Status 'Запуск отменён. Проверьте конфликты и зависимости в журнале.' $colYellow
         return
@@ -417,7 +420,7 @@ function Complete-LauncherJob {
     if ($code -ne 0) {
         Set-Status "Ошибка (код $code). Подробности — в журнале выше." $colRed
         $msg = 'Операция завершилась с ошибкой. Подробности — в окне лаунчера.'
-        if ($kind -ne 'check') { $msg += "`n`nОбновление могло быть применено частично. Проверьте в журнале выше и в CoopLauncher\launcher.log (папка игры), выполнен ли откат и остались ли ошибки, затем запустите «Проверить обновления»." }
+        if ($kind -ne 'check') { $msg += "`n`nОбновление могло быть применено частично. Проверьте в журнале выше и в CoopLauncher\launcher.log (папка игры), выполнен ли откат и остались ли ошибки, затем запустите «Проверить целостность»." }
         [void][Windows.Forms.MessageBox]::Show($form, $msg, 'GTA Co-op Launcher', 'OK', 'Error')
         return
     }
@@ -476,11 +479,100 @@ $btnBrowse.Add_Click({
         }
     } finally { $dlg.Dispose() }
 })
-$txtDir.Add_TextChanged({ Update-Buttons; Save-GameFolder })
+$script:RemoteBuild = $null
+$script:VersionTask = $null
+$script:VersionClient = $null
+$script:NeedsRepair = $false
+$versionTimer = New-Object Windows.Forms.Timer
+$versionTimer.Interval = 250
+
+function Read-BuildInfo([string]$json) {
+    $data = ConvertFrom-Json -InputObject $json -ErrorAction Stop
+    if ($data.version -notmatch '^[0-9]+(\.[0-9]+){1,4}$' -or
+        $data.files -isnot [array] -or !$data.files.Count) { throw 'Invalid build' }
+    return @{ Version = [string]$data.version; Count = $data.files.Count }
+}
+
+function Get-InstalledBuild {
+    try {
+        $path = Join-Path $txtDir.Text.Trim() 'CoopLauncher\state.json'
+        if ([IO.File]::Exists($path)) { return Read-BuildInfo ([IO.File]::ReadAllText($path)) }
+    } catch { return $null }
+}
+
+function Get-AvailableBuild {
+    if ($chkLocal.Visible -and $chkLocal.Checked) {
+        try { return Read-BuildInfo ([IO.File]::ReadAllText("$script:ProjectRoot\coop-sync\manifest\managed.json")) }
+        catch { return $null }
+    }
+    return $script:RemoteBuild
+}
+
+function Show-BuildInfo {
+    if ($script:Job -or $script:GameProcess -or !(Test-GameDir $txtDir.Text.Trim())) { return }
+    $installed = Get-InstalledBuild
+    $available = Get-AvailableBuild
+    if (!$installed) { Set-Status 'Первая установка. Перед запуском нужна синхронизация.' $colYellow }
+    elseif ($script:NeedsRepair) { Set-Status 'Обнаружены проблемы. Нужна синхронизация.' $colYellow }
+    elseif (!$available) { Set-Status "Установлена $($installed.Version). Быстрый запуск доступен." $colDim }
+    elseif ($installed.Version -ne $available.Version) {
+        Set-Status "Доступна сборка $($available.Version). Установлена $($installed.Version)." $colYellow
+    } elseif ($installed.Count -ne $available.Count) {
+        Set-Status 'Установка неполная. Нужна синхронизация.' $colYellow
+    } else { Set-Status "Сборка $($installed.Version). Быстрый запуск доступен." $colGreen }
+}
+
+function Receive-BuildInfo {
+    if (!$script:VersionTask -or !$script:VersionTask.IsCompleted) { return }
+    $versionTimer.Stop()
+    try {
+        $script:RemoteBuild = Read-BuildInfo ([Text.Encoding]::UTF8.GetString($script:VersionTask.Result))
+    } catch { Add-LogLine 'Не удалось узнать версию сборки. Можно играть с установленными файлами.' $colYellow }
+    finally {
+        $script:VersionTask = $null
+        $script:VersionClient.Dispose()
+        $script:VersionClient = $null
+    }
+    Show-BuildInfo
+}
+$versionTimer.Add_Tick({ Receive-BuildInfo })
+$form.Add_Shown({
+    Show-BuildInfo
+    if ($SelfTest) { return }
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $script:VersionClient = New-Object Net.WebClient
+        $script:VersionTask = $script:VersionClient.DownloadDataTaskAsync([uri]'https://raw.githubusercontent.com/myasnoemyasko/gta-coop-launcher/main/coop-sync/manifest/managed.json')
+        $versionTimer.Start()
+    } catch { Add-LogLine 'Версия сборки недоступна.' $colYellow }
+})
+
+function Start-SelectedGame {
+    if ($script:Job -or $script:GameProcess) { return }
+    Receive-BuildInfo
+    $installed = Get-InstalledBuild
+    $available = Get-AvailableBuild
+    if (!$installed -or $script:NeedsRepair -or
+        ($available -and $installed.Version -eq $available.Version -and $installed.Count -ne $available.Count)) {
+        Start-LauncherJob 'play'
+        return
+    }
+    if ($available -and $installed.Version -ne $available.Version) {
+        $choice = [Windows.Forms.MessageBox]::Show($form,
+            "Доступна сборка $($available.Version). Обновить моды перед запуском?`n`nДа — установить с резервным копированием.`nНет — играть на версии $($installed.Version).",
+            'Обновление модов','YesNoCancel','Question')
+        if ($choice -eq 'Cancel') { return }
+        if ($choice -eq 'Yes') { Start-LauncherJob 'play' -Confirmed; return }
+    }
+    Start-VerifiedGame
+}
+
+$chkLocal.Add_CheckedChanged({ Show-BuildInfo })
+$txtDir.Add_TextChanged({ $script:NeedsRepair = $false; Update-Buttons; Save-GameFolder })
 $btnFix.Add_Click({ Start-LauncherJob 'fix' })
 $btnCheck.Add_Click({ Start-LauncherJob 'check' })
 $btnUpdate.Add_Click({ Start-LauncherJob 'update' })
-$btnPlay.Add_Click({ Start-LauncherJob 'play' })
+$btnPlay.Add_Click({ Start-SelectedGame })
 function Start-VerifiedGame {
     $dir = $txtDir.Text.Trim()
     $exe = Get-GameExecutable $dir
@@ -520,8 +612,8 @@ foreach ($d in @($GameDir, (Read-GameFolder), $LauncherDir, $PSScriptRoot, (Spli
 }
 if ($initial) { $txtDir.Text = [IO.Path]::GetFullPath($initial).TrimEnd('\') }
 Update-Buttons
-if ($initial) { Set-Status 'Готово к работе. Нажмите «Проверить обновления».' $colDim }
-Add-LogLine '«Запустить игру» сначала синхронизирует моды. При конфликте запуск отменяется.' $colDim
+if ($initial) { Set-Status 'Готово к работе. Нажмите «Проверить целостность».' $colDim }
+Add-LogLine 'Быстрый запуск без сканирования. Для полной сверки нажмите «Проверить целостность».' $colDim
 if ($chkLocal.Visible) { Add-LogLine "Найдена локальная копия проекта: $script:ProjectRoot" $colDim }
 
 if ($SelfTest) {
@@ -545,7 +637,26 @@ if ($SelfTest) {
             if ((Read-GameFolder) -ne $fake) { throw 'Blank erased path' }
             $txtDir.Text = $fake
             if (!$btnFix.Enabled -or (Get-GameExecutable $fake) -ne "$fake\gta-sa.exe") { throw 'Game path with spaces' }
+            function Start-LauncherJob { $script:route = 'sync' }
+            function Start-VerifiedGame { $script:route = 'play' }
+            Start-SelectedGame
+            if ($script:route -ne 'sync') { throw 'Missing installation' }
+            [void][IO.Directory]::CreateDirectory("$fake\CoopLauncher")
+            [IO.File]::WriteAllText("$fake\CoopLauncher\state.json",'{"version":"2026.12.22.1","files":[{}]}')
+            Start-SelectedGame
+            if ($script:route -ne 'play') { throw 'Offline start' }
+            $script:RemoteBuild = @{Version='2026.12.22.1';Count=2}
+            Start-SelectedGame
+            if ($script:route -ne 'sync') { throw 'Incomplete installation' }
+            $script:RemoteBuild.Count = 1
+            Start-SelectedGame
+            if ($script:route -ne 'play') { throw 'Fast start' }
+            $script:NeedsRepair = $true
+            Start-SelectedGame
+            if ($script:route -ne 'sync') { throw 'Repair required' }
         } finally {
+            [IO.File]::Delete("$fake\CoopLauncher\state.json")
+            if ([IO.Directory]::Exists("$fake\CoopLauncher")) { [IO.Directory]::Delete("$fake\CoopLauncher") }
             [IO.File]::Delete("$fake\gta-sa.exe")
             [IO.File]::Delete("$fake\models\gta3.img")
             [IO.Directory]::Delete("$fake\models")
@@ -556,6 +667,8 @@ if ($SelfTest) {
     [IO.File]::Delete($script:SettingsFile)
     if ($btnFix.Right -gt $btnPlay.Left) { throw 'Button overlap' }
 } else { [void]$form.ShowDialog() }
+$versionTimer.Dispose()
+if ($script:VersionClient) { $script:VersionClient.CancelAsync(); $script:VersionClient.Dispose() }
 $gameTimer.Dispose()
 if ($script:GameProcess) { $script:GameProcess.Dispose() }
 $timer.Dispose()

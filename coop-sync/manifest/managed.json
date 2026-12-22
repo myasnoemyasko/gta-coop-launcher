@@ -1,7 +1,7 @@
 {
     "schema":  1,
     "name":  "gta-coop-launcher",
-    "version":  "2026.12.22.1",
+    "version":  "2026.12.23.1",
     "requires":  {
                      "coop.asi":  {
                                       "label":  "SA:COOP 0.3.6 (протокол 68), официальный релиз",
@@ -181,6 +181,11 @@
                       "path":  "moonloader/CoopHub.lua",
                       "size":  4678,
                       "sha256":  "350c983c3e200e61eb2d6a2c419199b1e4081a1f04815896c62ebd95432e9ca0"
+                  },
+                  {
+                      "path":  "moonloader/CoopPickupGuard.lua",
+                      "size":  1567,
+                      "sha256":  "61159a55ac369205213293f2f918ad3396324217ee2d23e00ec0d9325bd80e8c"
                   },
                   {
                       "path":  "moonloader/lib/CoopHub/Chaos.lua",
@@ -3080,12 +3085,6 @@
                       "path":  "modloader/HQ weapons icons/Прочти.txt",
                       "size":  73,
                       "sha256":  "0985069298fb84ea19f880a052f6fdf673055e99cf3e79173c55e7289b0c3fa7",
-                      "source":  "base"
-                  },
-                  {
-                      "path":  "modloader/Izzy\u0027s Lively Vehicle Physics/LivelyVehiclePhysics.asi",
-                      "size":  555520,
-                      "sha256":  "a8d2ad3dfa69c4813954160ecb441bdb617d055bfb1907300eced685339640b8",
                       "source":  "base"
                   },
                   {
@@ -8314,6 +8313,9 @@
                                                  "289aa350fb438750fd7f12ba917adb58a5ecb970b775fedd70332e6a990c6038",
                                                  "350c983c3e200e61eb2d6a2c419199b1e4081a1f04815896c62ebd95432e9ca0"
                                              ],
+                  "moonloader/CoopPickupGuard.lua":  [
+                                                         "61159a55ac369205213293f2f918ad3396324217ee2d23e00ec0d9325bd80e8c"
+                                                     ],
                   "moonloader/lib/bitex.lua":  [
                                                    "f447e48e80522e66cd9f4a038a361cfa19912f4c3ed9cd1d8965c8db1a23f24f"
                                                ],

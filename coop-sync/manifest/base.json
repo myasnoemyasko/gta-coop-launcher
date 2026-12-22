@@ -2345,11 +2345,6 @@
         "sha256":  "0985069298fb84ea19f880a052f6fdf673055e99cf3e79173c55e7289b0c3fa7"
     },
     {
-        "path":  "modloader/Izzy\u0027s Lively Vehicle Physics/LivelyVehiclePhysics.asi",
-        "size":  555520,
-        "sha256":  "a8d2ad3dfa69c4813954160ecb441bdb617d055bfb1907300eced685339640b8"
-    },
-    {
         "path":  "modloader/Lifelike/Lifelike.asi",
         "size":  89600,
         "sha256":  "3ee396bc45e215e416e2979b8fe9df72d8a3d8057bf918e0a990b8214bfc8153"

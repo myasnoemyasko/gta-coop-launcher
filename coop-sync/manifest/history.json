@@ -2715,6 +2715,9 @@
                                                  "289aa350fb438750fd7f12ba917adb58a5ecb970b775fedd70332e6a990c6038",
                                                  "350c983c3e200e61eb2d6a2c419199b1e4081a1f04815896c62ebd95432e9ca0"
                                              ],
+                  "moonloader/CoopPickupGuard.lua":  [
+                                                         "61159a55ac369205213293f2f918ad3396324217ee2d23e00ec0d9325bd80e8c"
+                                                     ],
                   "moonloader/lib/bitex.lua":  [
                                                    "f447e48e80522e66cd9f4a038a361cfa19912f4c3ed9cd1d8965c8db1a23f24f"
                                                ],

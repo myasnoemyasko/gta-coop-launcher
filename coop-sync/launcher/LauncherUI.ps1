@@ -103,11 +103,11 @@ function ConvertTo-QuotedPath {
 
 # ------------------------------------------------------------ окно ----------
 
-$colBack   = [Drawing.Color]::FromArgb(24, 24, 28)
-$colPanel  = [Drawing.Color]::FromArgb(36, 36, 42)
+$colBack   = [Drawing.Color]::FromArgb(16, 20, 30)
+$colPanel  = [Drawing.Color]::FromArgb(32, 39, 55)
 $colText   = [Drawing.Color]::FromArgb(230, 230, 230)
-$colDim    = [Drawing.Color]::FromArgb(150, 150, 160)
-$colAccent = [Drawing.Color]::FromArgb(242, 160, 40)
+$colDim    = [Drawing.Color]::FromArgb(169, 181, 202)
+$colAccent = [Drawing.Color]::FromArgb(255, 183, 91)
 $colGreen  = [Drawing.Color]::FromArgb(110, 200, 120)
 $colYellow = [Drawing.Color]::FromArgb(240, 200, 80)
 $colRed    = [Drawing.Color]::FromArgb(240, 95, 90)
@@ -117,9 +117,9 @@ $fontTitle = New-Object Drawing.Font('Segoe UI Semibold', 15)
 $fontLog   = New-Object Drawing.Font('Consolas', 9)
 
 $form = New-Object Windows.Forms.Form
-$form.Text = 'GTA Co-op Launcher 0.6.0'
-$form.ClientSize = New-Object Drawing.Size(620, 540)
-$form.MinimumSize = New-Object Drawing.Size(640, 510)
+$form.Text = 'GTA Co-op Launcher 0.7.0'
+$form.ClientSize = New-Object Drawing.Size(860, 620)
+$form.MinimumSize = New-Object Drawing.Size(810, 596)
 $form.StartPosition = 'CenterScreen'
 $form.BackColor = $colBack
 $form.ForeColor = $colText
@@ -131,19 +131,19 @@ $title.Text = 'GTA Co-op Launcher'
 $title.Font = $fontTitle
 $title.ForeColor = $colAccent
 $title.AutoSize = $true
-$title.Location = New-Object Drawing.Point(16, 12)
+$title.Location = New-Object Drawing.Point(19, 16)
 $form.Controls.Add($title)
 
 
 $lblDir = New-Object Windows.Forms.Label
-$lblDir.Text = 'Папка игры:'
+$lblDir.Text = 'Папка игры'
 $lblDir.AutoSize = $true
-$lblDir.Location = New-Object Drawing.Point(18, 78)
+$lblDir.Location = New-Object Drawing.Point(22, 262)
 $form.Controls.Add($lblDir)
 
 $txtDir = New-Object Windows.Forms.TextBox
-$txtDir.Location = New-Object Drawing.Point(18, 98)
-$txtDir.Size = New-Object Drawing.Size(490, 25)
+$txtDir.Location = New-Object Drawing.Point(24, 287)
+$txtDir.Size = New-Object Drawing.Size(693, 25)
 $txtDir.Anchor = 'Top, Left, Right'
 $txtDir.BackColor = $colPanel
 $txtDir.ForeColor = $colText
@@ -155,11 +155,11 @@ function New-DarkButton {
     $b = New-Object Windows.Forms.Button
     $b.Text = $Text
     $b.Location = New-Object Drawing.Point($X, $Y)
-    $b.Size = New-Object Drawing.Size($W, 30)
+    $b.Size = New-Object Drawing.Size($W, 35)
     $b.Anchor = $Anchor
     $b.FlatStyle = 'Flat'
-    $b.FlatAppearance.BorderColor = [Drawing.Color]::FromArgb(70, 70, 80)
-    $b.FlatAppearance.MouseOverBackColor = [Drawing.Color]::FromArgb(55, 55, 65)
+    $b.FlatAppearance.BorderColor = [Drawing.Color]::FromArgb(55, 66, 87)
+    $b.FlatAppearance.MouseOverBackColor = [Drawing.Color]::FromArgb(48, 60, 82)
     $b.BackColor = $colPanel
     $b.ForeColor = $colText
     $b.UseVisualStyleBackColor = $false
@@ -167,35 +167,35 @@ function New-DarkButton {
     return $b
 }
 
-$btnBrowse = New-DarkButton 'Обзор…' 514 96 88 'Top, Right'
-$btnCheck  = New-DarkButton 'Проверить целостность' 18 136 180
-$btnUpdate = New-DarkButton 'Обновить' 206 136 120
-$btnFix = New-DarkButton 'Конфликты' 334 136 110
+$btnBrowse = New-DarkButton 'Обзор…' 728 281 108 'Top, Right'
+$btnCheck  = New-DarkButton 'Проверить целостность' 24 328 210
+$btnUpdate = New-DarkButton 'Обновить' 244 328 122
+$btnFix = New-DarkButton 'Конфликты' 376 328 132
 $btnPlay   = New-DarkButton 'Запустить игру' 452 136 150 'Top, Right'
 $btnPlay.ForeColor = $colAccent
 
 $chkLocal = New-Object Windows.Forms.CheckBox
-$chkLocal.Text = 'Брать файлы из локальной папки проекта вместо GitHub'
+$chkLocal.Text = 'Локальная сборка вместо GitHub'
 $chkLocal.AutoSize = $true
 $chkLocal.ForeColor = $colDim
-$chkLocal.Location = New-Object Drawing.Point(20, 172)
+$chkLocal.Location = New-Object Drawing.Point(554, 335)
 $chkLocal.Visible = [bool]$script:ProjectRoot
 $form.Controls.Add($chkLocal)
 
 $progress = New-Object Windows.Forms.ProgressBar
-$progress.Location = New-Object Drawing.Point(18, 198)
-$progress.Size = New-Object Drawing.Size(584, 8)
+$progress.Location = New-Object Drawing.Point(24, 376)
+$progress.Size = New-Object Drawing.Size(812, 5)
 $progress.Anchor = 'Top, Left, Right'
 $progress.Style = 'Continuous'
 $progress.Visible = $false
 $form.Controls.Add($progress)
 
 $log = New-Object Windows.Forms.RichTextBox
-$log.Location = New-Object Drawing.Point(18, 212)
-$log.Size = New-Object Drawing.Size(584, 290)
+$log.Location = New-Object Drawing.Point(24, 431)
+$log.Size = New-Object Drawing.Size(812, 151)
 $log.Anchor = 'Top, Bottom, Left, Right'
 $log.ReadOnly = $true
-$log.BackColor = [Drawing.Color]::FromArgb(16, 16, 20)
+$log.BackColor = [Drawing.Color]::FromArgb(22, 28, 41)
 $log.ForeColor = $colText
 $log.BorderStyle = 'None'
 $log.Font = $fontLog
@@ -226,17 +226,144 @@ $script:PlanTotal = 0
 $script:Loaded    = 0
 $script:DirHintShown = $false   # в строке состояния подсказка о папке игры
 
-$homeTab = New-DarkButton 'Запуск' 18 42 110
-$modsTab = New-DarkButton 'Менеджер модов' 134 42 154
+if (!('CoopSky' -as [type])) {
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+public static class CoopSky {
+    static Color C(string code) { return ColorTranslator.FromHtml("#"+code); }
+    static void Palm(Graphics g, float x, float y, float scale) {
+        var old = g.Save();
+        g.TranslateTransform(x,y); g.ScaleTransform(scale,scale);
+        using (var ink = new SolidBrush(C("101525"))) {
+            var trunk = new GraphicsPath();
+            trunk.AddBezier(0,0,-12,44,-4,102,4,162);
+            trunk.AddLine(4,162,17,162); trunk.AddBezier(17,162,3,100,-6,39,3,0);
+            g.FillPath(ink,trunk); trunk.Dispose();
+            for(int i=0;i<10;i++) {
+                var t=g.Save(); g.RotateTransform(-162+i*19);
+                float len=42+(i*13)%26;
+                for(int j=0;j<20;j++){
+                    float a=j/20f, px=a*len, py=32*a*a-13*a;
+                    float h=3+9*(float)Math.Sin(a*Math.PI);
+                    g.FillPolygon(ink,new PointF[]{new PointF(px,py),new PointF(px+5,py+2*a),new PointF(px+8,py+h)});
+                }
+                g.Restore(t);
+            }
+        }
+        g.Restore(old);
+    }
+    public static Bitmap Render() {
+        var image=new Bitmap(1200,180);
+        using(var g=Graphics.FromImage(image)) {
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            using(var sky=new LinearGradientBrush(new Rectangle(0,0,1200,180),C("594680"),C("ff8466"),90f))
+                g.FillRectangle(sky,0,0,1200,180);
+            using(var sun=new SolidBrush(C("ffdf98"))) g.FillEllipse(sun,902,26,126,126);
+            using(var haze=new SolidBrush(Color.FromArgb(145,C("ed846f"))))
+                for(int i=0;i<6;i++)g.FillRectangle(haze,898,85+10*i,140,1+i);
+            using(var hill=new SolidBrush(C("975278"))) g.FillPolygon(hill,new Point[]{new Point(550,154),new Point(780,83),new Point(822,104),new Point(883,91),new Point(932,115),new Point(1040,90),new Point(1123,59),new Point(1200,88),new Point(1200,180),new Point(550,180)});
+            var rng=new Random(31);
+            using(var light=new SolidBrush(C("ffbe83")))
+            for(int k=0;k<3;k++)using(var city=new SolidBrush(C(new[]{"693c63","362748","181a30"}[k]))) {
+                for(int x=590;x<1200;) {
+                    int w=rng.Next(12,39),y=rng.Next(94,138)+k*18;
+                    if(x>754 && x<892 && k==1)y-=rng.Next(32,85);
+                    g.FillRectangle(city,x,y,w,180-y);
+                    g.FillRectangle(city,x+4,y-5,w/2,6);
+                    if(y<90)g.FillRectangle(city,x+8,y-18,1,16);
+                    for(int i=x+3;i<x+w-2;i+=5)for(int j=y+5;j<175;j+=7)
+                        if(rng.Next(7)==1)g.FillRectangle(light,i,j,2,2);
+                    x+=w+1;
+                }
+            }
+            Palm(g,1110,49,1.05f); Palm(g,1047,95,.63f); Palm(g,1165,112,.6f);
+            using(var fade=new LinearGradientBrush(new Rectangle(0,0,1200,180),C("1e2639"),Color.Transparent,0f)){
+                fade.InterpolationColors=new ColorBlend{Positions=new float[]{0,.47f,.75f,1},Colors=new[]{C("1e2639"),C("242c43"),Color.Transparent,Color.Transparent}};
+                g.FillRectangle(fade,0,0,1200,180);
+            }
+        }
+        return image;
+    }
+}
+'@
+}
+$hero = New-Object Windows.Forms.Panel
+$hero.Location = New-Object Drawing.Point(24,70)
+$hero.Size = New-Object Drawing.Size(812,180)
+$hero.Anchor = 'Top, Left, Right'
+$skyline = [CoopSky]::Render()
+$hero.BackColor = [Drawing.Color]::FromArgb(30,38,57)
+$hero.Add_Paint({
+    param($sender,$eventArgs)
+    $eventArgs.Graphics.DrawImageUnscaled($skyline, $sender.Width-1200,0)
+})
+$hero.Add_Resize({ $hero.Invalidate($true) })
+$form.Controls.Add($hero)
+function New-Caption($parent,$text,$x,$y,$font,$color) {
+    $l = New-Object Windows.Forms.Label
+    $l.Text = $text
+    $l.AutoSize = $true
+    $l.Location = New-Object Drawing.Point($x,$y)
+    $l.BackColor = 'Transparent'
+    $l.ForeColor = $color
+    $l.Font = $font
+    $parent.Controls.Add($l)
+    return $l
+}
+$bold = New-Object Drawing.Font('Segoe UI Semibold',10)
+$gameTitle = New-Caption $hero 'San Andreas' 21 15 (New-Object Drawing.Font('Segoe UI Semibold',24)) $colText
+$buildLine = New-Caption $hero 'SA:COOP  /  Выберите папку игры' 25 65 $fontMain $colText
+function Set-Primary($button) {
+    $button.BackColor = $colAccent
+    $button.ForeColor = $colBack
+    $button.Font = $bold
+    $button.FlatAppearance.BorderSize = 0
+    $button.FlatAppearance.MouseOverBackColor = [Drawing.Color]::FromArgb(255,209,127)
+    $button.FlatAppearance.MouseDownBackColor = [Drawing.Color]::FromArgb(239,154,66)
+}
+$hero.Controls.Add($btnPlay)
+$btnPlay.Location = New-Object Drawing.Point(26,107)
+$btnPlay.Size = New-Object Drawing.Size(213,46)
+$btnPlay.Anchor = 'Top, Left'
+$btnPlay.Text = '▶   Запустить игру'
+Set-Primary $btnPlay
+$logTitle = New-Caption $form 'Журнал запуска' 22 397 $bold $colText
+$copyLog = New-DarkButton 'Копировать журнал' 658 388 178 'Top, Right'
+$copyLog.Add_Click({
+    try {
+        if ($log.TextLength) { [Windows.Forms.Clipboard]::SetText($log.Text); Set-Status 'Журнал скопирован.' $colGreen }
+    } catch { Set-Status 'Не удалось открыть буфер обмена.' $colYellow }
+})
+$form.KeyPreview = $true
+$form.Add_KeyDown({
+    param($sender,$eventArgs)
+    if ($modsPanel.Visible -and $eventArgs.Control -and $eventArgs.KeyCode -eq 'F') {
+        $eventArgs.SuppressKeyPress = $true
+        [void]$search.Focus()
+        $search.SelectAll()
+    } elseif ($modsPanel.Visible -and $eventArgs.KeyCode -eq 'Escape') {
+        $eventArgs.SuppressKeyPress = $true
+        if ($search.TextLength -or $offOnly.Checked) { $clearFilter.PerformClick() }
+        else { $homeTab.PerformClick() }
+    } elseif ($modsPanel.Visible -and $eventArgs.Control -and $eventArgs.KeyCode -eq 'S') {
+        $eventArgs.SuppressKeyPress = $true
+        $applyMods.PerformClick()
+    }
+})
+
+$homeTab = New-DarkButton 'Запуск' 524 17 112 'Top, Right'
+$modsTab = New-DarkButton 'Менеджер модов' 644 17 192 'Top, Right'
 $homeTab.ForeColor = $colAccent
 $modsPanel = New-Object Windows.Forms.Panel
-$modsPanel.Location = New-Object Drawing.Point(0,77)
-$modsPanel.Size = New-Object Drawing.Size(620,432)
+$modsPanel.Location = New-Object Drawing.Point(0,70)
+$modsPanel.Size = New-Object Drawing.Size(860,518)
 $modsPanel.Anchor = 'Top, Bottom, Left, Right'
 $modsPanel.Visible = $false
 $form.Controls.Add($modsPanel)
 $modsPanel.BringToFront()
-$mainControls = @($lblDir,$txtDir,$btnBrowse,$btnCheck,$btnUpdate,$btnFix,$btnPlay,$log)
+$mainControls = @($lblDir,$txtDir,$btnBrowse,$btnCheck,$btnUpdate,$btnFix,$hero,$log,$logTitle,$copyLog)
 
 function New-ModLabel($text,$x,$y) {
     $label = New-Object Windows.Forms.Label
@@ -249,8 +376,8 @@ function New-ModLabel($text,$x,$y) {
 }
 function New-ModList($x,$width,$anchor) {
     $list = New-Object Windows.Forms.CheckedListBox
-    $list.Location = New-Object Drawing.Point($x,30)
-    $list.Size = New-Object Drawing.Size($width,318)
+    $list.Location = New-Object Drawing.Point($x,94)
+    $list.Size = New-Object Drawing.Size($width,336)
     $list.Anchor = $anchor
     $list.IntegralHeight = $false
     $list.HorizontalScrollbar = $true
@@ -261,19 +388,105 @@ function New-ModList($x,$width,$anchor) {
     $modsPanel.Controls.Add($list)
     return ,$list
 }
-$folderTitle = New-ModLabel 'Папки Mod Loader' 18 5
-$asiTitle = New-ModLabel 'Плагины ASI' 294 5
-$folderList = New-ModList 18 264 'Top, Bottom, Left'
-$asiList = New-ModList 294 308 'Top, Bottom, Left, Right'
-$modHint = New-ModLabel 'Галочка разрешает загрузку. Отключение папки выключает и её плагины.' 18 355
+$folderTitle = New-ModLabel 'Папки Mod Loader' 24 66
+$asiTitle = New-ModLabel 'Плагины ASI' 392 66
+$folderList = New-ModList 24 354 'Top, Bottom, Left'
+$asiList = New-ModList 392 444 'Top, Bottom, Left, Right'
+$modHint = New-ModLabel 'Галочка разрешает загрузку. Отключение папки выключает и её плагины.' 24 441
 $modHint.Anchor = 'Bottom, Left'
-$allMods = New-DarkButton 'Включить всё' 18 389 145 'Bottom, Left'
-$resetMods = New-DarkButton 'Сбросить правки' 170 389 150 'Bottom, Left'
-$applyMods = New-DarkButton 'Применить' 450 389 152 'Bottom, Right'
-$applyMods.ForeColor = $colAccent
+$allMods = New-DarkButton 'Включить всё' 24 475 144 'Bottom, Left'
+$resetMods = New-DarkButton 'Сбросить правки' 180 475 162 'Bottom, Left'
+$applyMods = New-DarkButton 'Применить' 641 475 195 'Bottom, Right'
+Set-Primary $applyMods
 foreach ($control in @($allMods,$resetMods,$applyMods)) { $modsPanel.Controls.Add($control) }
 $script:selection = $null
 $script:modApi = $null
+$searchLabel = New-ModLabel 'Поиск' 24 19
+$search = New-Object Windows.Forms.TextBox
+$search.BackColor = $colPanel
+$search.ForeColor = $colText
+$search.BorderStyle = 'FixedSingle'
+$search.Location = New-Object Drawing.Point(87,17)
+$search.Width = 270
+$modsPanel.Controls.Add($search)
+$offOnly = New-Object Windows.Forms.CheckBox
+$offOnly.Location = New-Object Drawing.Point(393,16)
+$offOnly.Text = 'Только отключённые'
+$offOnly.AutoSize = $true
+$modsPanel.Controls.Add($offOnly)
+$clearFilter = New-DarkButton 'Сбросить фильтры' 641 10 195 'Top, Right'
+$modsPanel.Controls.Add($clearFilter)
+$script:rendering = $false
+$script:dirtyCount = 0
+
+function Update-ModCounts {
+    $count = 0
+    $foldersOn = 0
+    $asiOn = 0
+    foreach ($key in $script:folders.Keys) {
+        if ($script:folders[$key]) { $foldersOn++ }
+        if ($script:folders[$key] -ne ($key -notin $script:selection.Disabled)) { $count++ }
+    }
+    foreach ($key in $script:plugins.Keys) {
+        if ($script:plugins[$key]) { $asiOn++ }
+        if ($script:plugins[$key] -ne $script:selection.Plugins[$key]) { $count++ }
+    }
+    $script:dirtyCount = $count
+    $folderTitle.Text = "Папки Mod Loader    $foldersOn / $($script:folders.Count)"
+    $asiTitle.Text = "Плагины ASI    $asiOn / $($script:plugins.Count)"
+    $applyMods.Enabled = $count -gt 0
+    $resetMods.Enabled = $count -gt 0
+    $applyMods.Text = if ($count) { "Применить  ($count)" } else { 'Применить' }
+    $modHint.Text = if (!$folderList.Items.Count -and !$asiList.Items.Count) { 'Нет совпадений. Сбросьте фильтры или проверьте папку игры.' }
+        elseif ($count) { "Изменений: $count. Сохраните выбор перед запуском игры." }
+        else { 'Галочка разрешает загрузку. Отключение папки выключает и её плагины.' }
+}
+
+function Render-ModList {
+    if (!$script:selection) { return }
+    $script:rendering = $true
+    $folderList.BeginUpdate()
+    $asiList.BeginUpdate()
+    try {
+        $folderList.Items.Clear()
+        $asiList.Items.Clear()
+        $filter = $search.Text.Trim()
+        foreach ($name in $script:selection.Folders) {
+            if ($name.IndexOf($filter,[StringComparison]::OrdinalIgnoreCase) -lt 0 -or ($offOnly.Checked -and $script:folders[$name])) { continue }
+            [void]$folderList.Items.Add($name,[bool]$script:folders[$name])
+        }
+        $script:asiKeys = @($script:plugins.Keys | Where-Object {
+            $_.IndexOf($filter,[StringComparison]::OrdinalIgnoreCase) -ge 0 -and (!$offOnly.Checked -or !$script:plugins[$_])
+        } | Sort-Object)
+        foreach ($key in $script:asiKeys) {
+            $label = [IO.Path]::GetFileName($key)
+            if ($key.Contains('/')) { $label += '  ·  ' + ($key.Split('/')[-2]) }
+            [void]$asiList.Items.Add($label,[bool]$script:plugins[$key])
+        }
+    } finally { $folderList.EndUpdate(); $asiList.EndUpdate(); $script:rendering = $false }
+    Update-ModCounts
+}
+$search.Add_TextChanged({ Render-ModList })
+$offOnly.Add_CheckedChanged({ Render-ModList })
+$clearFilter.Add_Click({ $search.Clear(); $offOnly.Checked = $false; $search.Focus() | Out-Null })
+$folderList.Add_ItemCheck({
+    param($sender,$eventArgs)
+    if ($script:rendering) { return }
+    $script:folders[$sender.Items[$eventArgs.Index]] = $eventArgs.NewValue -eq 'Checked'
+    Update-ModCounts
+    if ($offOnly.Checked) { [void]$form.BeginInvoke([Action]{ Render-ModList }) }
+})
+$asiList.Add_ItemCheck({
+    param($sender,$eventArgs)
+    if ($script:rendering) { return }
+    $script:plugins[$script:asiKeys[$eventArgs.Index]] = $eventArgs.NewValue -eq 'Checked'
+    Update-ModCounts
+    if ($offOnly.Checked) { [void]$form.BeginInvoke([Action]{ Render-ModList }) }
+})
+function Confirm-Discard {
+    if (!$script:dirtyCount) { return $true }
+    return [Windows.Forms.MessageBox]::Show($form,'Отменить несохранённые изменения модов?', 'Менеджер модов','YesNo','Question','Button2') -eq 'Yes'
+}
 function Load-ModList {
     $folderList.Items.Clear()
     $asiList.Items.Clear()
@@ -288,23 +501,18 @@ function Load-ModList {
             }
         }
         $script:selection = & $script:modApi {param($game) Get-ModSelection $game} ([IO.Path]::GetFullPath($txtDir.Text.Trim()).TrimEnd('\'))
-        foreach ($name in $script:selection.Folders) {
-            [void]$folderList.Items.Add($name,($name -notin $script:selection.Disabled))
-        }
-        $script:asiKeys = @($script:selection.Plugins.Keys | Sort-Object)
-        foreach ($key in $script:asiKeys) {
-            $label = [IO.Path]::GetFileName($key)
-            if ($key.Contains('/')) { $label += '  ·  ' + ($key.Split('/')[-2]) }
-            [void]$asiList.Items.Add($label,[bool]$script:selection.Plugins[$key])
-        }
-        $folderTitle.Text = "Папки Mod Loader  ·  $($folderList.Items.Count)"
-        $asiTitle.Text = "Плагины ASI  ·  $($asiList.Items.Count)"
-        $applyMods.Enabled = $true
+        $script:folders = @{}
+        foreach ($name in $script:selection.Folders) { $script:folders[$name] = $name -notin $script:selection.Disabled }
+        $script:plugins = $script:selection.Plugins.Clone()
+        Render-ModList
         Set-Status 'Ядро SA:COOP, CLEO, MoonLoader и Mod Loader защищены.' $colDim
     } catch { Set-Status $_.Exception.Message $colRed }
 }
 $modsTab.Add_Click({
     if ($modsPanel.Visible) { return }
+    $script:selection = $null
+    $search.Clear()
+    $offOnly.Checked = $false
     $modsPanel.Visible = $true
     $homeTab.ForeColor = $colText
     $modsTab.ForeColor = $colAccent
@@ -314,6 +522,8 @@ $modsTab.Add_Click({
 })
 $homeTab.Add_Click({
     if (!$modsPanel.Visible) { return }
+    if (!(Confirm-Discard)) { return }
+    $script:dirtyCount = 0
     $modsPanel.Visible = $false
     foreach ($b in $mainControls) { $b.Visible = $true }
     $chkLocal.Visible = [bool]$script:ProjectRoot
@@ -324,19 +534,16 @@ $homeTab.Add_Click({
 })
 $resetMods.Add_Click({ Load-ModList })
 $allMods.Add_Click({
-    foreach ($list in @($folderList,$asiList)) {
-        for ($i=0; $i -lt $list.Items.Count; $i++) { $list.SetItemChecked($i,$true) }
-    }
+    if (!$script:selection) { return }
+    foreach ($key in @($script:folders.Keys)) { $script:folders[$key] = $true }
+    foreach ($key in @($script:plugins.Keys)) { $script:plugins[$key] = $true }
+    Render-ModList
 })
 $applyMods.Add_Click({
     if (!$script:selection) { return }
     try {
-        $off = @()
-        $enabled = @{}
-        for ($i=0; $i -lt $folderList.Items.Count; $i++) {
-            if (!$folderList.GetItemChecked($i)) { $off += $folderList.Items[$i] }
-        }
-        for ($i=0; $i -lt $asiList.Items.Count; $i++) { $enabled[$script:asiKeys[$i]] = $asiList.GetItemChecked($i) }
+        $off = @($script:selection.Folders | Where-Object { !$script:folders[$_] })
+        $enabled = $script:plugins
         & $script:modApi {param($game,$sel,$disabled,$active) Save-ModSelection $game $sel $disabled $active} ([IO.Path]::GetFullPath($txtDir.Text.Trim()).TrimEnd('\')) $script:selection $off $enabled
         Load-ModList
         if ($script:selection) { Set-Status 'Сохранено. Изменения вступят в силу при следующем запуске.' $colGreen }
@@ -395,6 +602,7 @@ function Update-Buttons {
     $busy = ($null -ne $script:Job) -or ($null -ne $script:GameProcess)
     $dir  = $txtDir.Text.Trim()
     $ok   = Test-GameDir $dir
+    $btnPlay.Text = if ($script:GameProcess) { 'Игра запущена' } elseif ($script:Job) { 'Подождите…' } else { '▶   Запустить игру' }
     $btnBrowse.Enabled = -not $busy
     $modsTab.Enabled = !$busy -and $ok
     $txtDir.ReadOnly   = $busy
@@ -515,6 +723,7 @@ function Complete-LauncherJob {
     $progress.Visible = $false
     $progress.Style = 'Continuous'
     Update-Buttons
+    if ($kind -eq 'update' -or $kind -eq 'play') { Show-BuildInfo }
 
     $extra = @()
     if ($c.conflicts -gt 0) { $extra += "конфликтов: $($c.conflicts)" }
@@ -624,6 +833,7 @@ function Show-BuildInfo {
     if ($modsPanel.Visible) { return }
     if ($script:Job -or $script:GameProcess -or !(Test-GameDir $txtDir.Text.Trim())) { return }
     $installed = Get-InstalledBuild
+    $buildLine.Text = if ($installed) { "SA:COOP   /   Сборка $($installed.Version)   /   Файлов: $($installed.Count)" } else { 'SA:COOP   /   Первая установка' }
     $available = Get-AvailableBuild
     if (!$installed) { Set-Status 'Первая установка. Перед запуском нужна синхронизация.' $colYellow }
     elseif ($script:NeedsRepair) { Set-Status 'Обнаружены проблемы. Нужна синхронизация.' $colYellow }
@@ -650,6 +860,7 @@ function Receive-BuildInfo {
 }
 $versionTimer.Add_Tick({ Receive-BuildInfo })
 $form.Add_Shown({
+    if ($btnPlay.Enabled) { [void]$btnPlay.Focus() }
     Show-BuildInfo
     if ($SelfTest) { return }
     try {
@@ -681,7 +892,8 @@ function Start-SelectedGame {
 }
 
 $chkLocal.Add_CheckedChanged({ Show-BuildInfo })
-$txtDir.Add_TextChanged({ $script:NeedsRepair = $false; Update-Buttons; Save-GameFolder })
+$txtDir.Add_TextChanged({ $buildLine.Text = 'SA:COOP   /   Выберите папку игры'; $script:NeedsRepair = $false; Update-Buttons; Save-GameFolder })
+$txtDir.Add_Leave({ Show-BuildInfo })
 $btnFix.Add_Click({ Start-LauncherJob 'fix' })
 $btnCheck.Add_Click({ Start-LauncherJob 'check' })
 $btnUpdate.Add_Click({ Start-LauncherJob 'update' })
@@ -709,6 +921,7 @@ function Start-VerifiedGame {
 # Во время обновления окно не закрывается: прерванный процесс не успел бы откатить изменения.
 $form.Add_FormClosing({
     param($s, $e)
+    if ($modsPanel.Visible -and !(Confirm-Discard)) { $e.Cancel = $true; return }
     if ($script:Job) {
         if ($script:JobKind -ne 'check') {
             [void][Windows.Forms.MessageBox]::Show($form, 'Дождитесь окончания обновления: прерывание может оставить файлы мода в промежуточном состоянии.', 'GTA Co-op Launcher', 'OK', 'Warning')
@@ -719,7 +932,7 @@ $form.Add_FormClosing({
 
 # ------------------------------------------------------------ старт ---------
 
-# Папка игры: параметр -GameDir, затем папка, где лежит окно
+# Папка игры параметр -GameDir, затем папка, где лежит окно
 # (если лаунчер положен прямо в папку игры).
 $initial = $null
 $nearbyGame = if ($script:ProjectRoot -and -not $GameDir) {
@@ -783,10 +996,11 @@ if ($SelfTest) {
     }
     if (Read-GameFolder) { throw 'Stale game path' }
     [IO.File]::Delete($script:SettingsFile)
-    if ($btnFix.Right -gt $btnPlay.Left) { throw 'Button overlap' }
+    if ($btnFix.Right -gt $chkLocal.Left) { throw 'Button overlap' }
 } else { [void]$form.ShowDialog() }
 $versionTimer.Dispose()
 if ($script:VersionClient) { $script:VersionClient.CancelAsync(); $script:VersionClient.Dispose() }
+$skyline.Dispose()
 $gameTimer.Dispose()
 if ($script:GameProcess) { $script:GameProcess.Dispose() }
 $timer.Dispose()

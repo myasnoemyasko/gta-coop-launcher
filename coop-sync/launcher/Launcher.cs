@@ -4,7 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyVersion("0.8.0.0")]
+[assembly: AssemblyVersion("0.9.0.0")]
 [assembly: AssemblyTitle("GTA Co-op Launcher")]
 internal static class Launcher {
     [STAThread]

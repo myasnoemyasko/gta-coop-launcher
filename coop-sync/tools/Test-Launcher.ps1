@@ -245,6 +245,21 @@ $svcBefore = ServiceSnapshot
 Check ((Run-Launcher @('-DryRun')) -eq 0) 'код выхода 0'
 Check (Same $before (Snapshot)) 'DryRun ничего не изменил'
 Check ($svcBefore -eq (ServiceSnapshot)) 'DryRun не тронул CoopLauncher\ (журнал, блокировку, staging)'
+Write-Host '3b. Отмена до загрузки и после записи состояния'
+$signalName = 'CoopCancel'+[guid]::NewGuid().ToString('N')
+$signal = [Threading.EventWaitHandle]::new($true,'ManualReset',$signalName)
+$oldStateHash = Sha "$game\CoopLauncher\state.json"
+try {
+    Check ((Run-Launcher @('-BeforePlay','-CancelEvent',$signalName)) -eq 2) 'отмена блокирует запуск'
+    [void]$signal.Reset()
+    $launcher = Join-Path $base 'CancelTest.ps1'
+    $marker = 'if (!$ResolveConflicts) { Save-State $statePath $manifest $conflicts }'
+    [IO.File]::WriteAllText($launcher,$codeText.Replace($marker,$marker+'; [void]$script:CancelSignal.Set()'),[Text.UTF8Encoding]::new($true))
+    Check ((Run-Launcher @('-CancelEvent',$signalName)) -eq 2) 'отмена после применения'
+    Check ($signal.WaitOne(0) -and (Same $before (Snapshot))) 'восстановлены заменённые и удалённые файлы, добавленные убраны'
+    Check ((Sha "$game\CoopLauncher\state.json") -eq $oldStateHash) 'state.json восстановлен побайтно'
+    Check (!(Test-Path "$game\moonloader\lib\CoopHub\New.lua")) 'новый файл не остался'
+} finally { $launcher = $originalLauncher; $signal.Dispose() }
 Check ((Run-Launcher) -eq 0) 'код выхода 0'
 Check ((Text "$game\moonloader\CoopHub.lua") -eq 'hub v2') 'обновлён'
 Check ((Text "$game\moonloader\lib\CoopHub\New.lua") -eq 'new') 'добавлен'

@@ -117,7 +117,7 @@ $fontTitle = New-Object Drawing.Font('Segoe UI Semibold', 15)
 $fontLog   = New-Object Drawing.Font('Consolas', 9)
 
 $form = New-Object Windows.Forms.Form
-$form.Text = 'GTA Co-op Launcher 0.8.0'
+$form.Text = 'GTA Co-op Launcher 0.9.0'
 $form.ClientSize = New-Object Drawing.Size(860, 620)
 $form.MinimumSize = New-Object Drawing.Size(810, 596)
 $form.StartPosition = 'CenterScreen'
@@ -221,6 +221,7 @@ $tip.SetToolTip($btnPlay,   'Быстрый запуск gta-sa.exe без по�
 
 $script:Job       = $null
 $script:JobKind   = $null
+$script:CancelSignal = $null
 $script:Counts    = $null
 $script:PlanTotal = 0
 $script:Loaded    = 0
@@ -650,7 +651,11 @@ function Update-Buttons {
     $chkLocal.Enabled  = -not $busy
     $btnCheck.Enabled  = (-not $busy) -and $ok
     $btnFix.Enabled = (-not $busy) -and $ok
-    $btnUpdate.Enabled = (-not $busy) -and $ok
+    $canCancel = $null -ne $script:CancelSignal
+    $btnUpdate.Text = if (!$canCancel) { 'Обновить' } elseif ($script:CancelSignal.WaitOne(0)) { 'Отмена…' } else { 'Отменить' }
+    $btnUpdate.Enabled = (!$busy -and $ok) -or ($canCancel -and !$script:CancelSignal.WaitOne(0))
+    if ($canCancel) { $tip.SetToolTip($btnUpdate,'Остановить операцию и вернуть файлы в прежнее состояние.') }
+    else { $tip.SetToolTip($btnUpdate,'Применить обновление. Прежние версии файлов сохраняются в CoopLauncher\backup.') }
     $btnPlay.Enabled   = (-not $busy) -and [bool](Get-GameExecutable $dir)
     if (-not $busy) {
         if ([string]::IsNullOrWhiteSpace($dir)) {
@@ -686,19 +691,19 @@ function Show-LauncherLine {
     elseif ($Line -match '^~ ')                               { $color = $colCyan;   $script:Counts.plan++; $script:PlanTotal++ }
     elseif ($Line -match '^- ')                               { $color = $colYellow; $script:Counts.plan++ }
     # Архив нужен для извлечения файлов плана, сам в план не входит.
-    elseif ($Line -match '^Загрузка общей базы модов(?:\s|$)') {
+    elseif ($Line -match '^(Загрузка общей базы модов|Проверка |Получение списка|Применение изменений|Для файла )') {
         $progress.Style = 'Marquee'
         $progress.MarqueeAnimationSpeed = 30
         Set-Status $Line $colCyan
     }
-    elseif ($Line -match '^Загрузка (.+)$') {
+    elseif ($Line -match '^(Загрузка|Распаковка|Копирование) (.+)$') {
         $script:Loaded++
         if ($script:PlanTotal -gt 0) {
             $progress.Style = 'Continuous'
             $progress.Maximum = $script:PlanTotal
             $progress.Value = [Math]::Min($script:Loaded, $script:PlanTotal)
         }
-        Set-Status ("Загрузка {0} из {1}: {2}" -f $script:Loaded, $script:PlanTotal, $Matches[1]) $colCyan
+        Set-Status ("{0} {1} из {2}: {3}" -f $Matches[1], $script:Loaded, $script:PlanTotal, $Matches[2]) $colCyan
     }
     elseif ($Line -match '^(CoopLauncher|Источник|Версия сборки|Режим -DryRun|Прежние версии)') { $color = $colDim }
     Add-LogLine $Line $color
@@ -740,9 +745,16 @@ function Start-LauncherJob {
 
     $job = New-Object CoopUiProcess
     try {
+        if ($LauncherDir) { $argList += @('-BaseArchiveDir',(ConvertTo-QuotedPath $LauncherDir)) }
+        if ($Kind -ne 'fix') {
+            $name = 'CoopCancel'+[guid]::NewGuid().ToString('N')
+            $script:CancelSignal = [Threading.EventWaitHandle]::new($false,'ManualReset',$name)
+            $argList += @('-CancelEvent',$name)
+        }
         $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
         $job.Start($psExe, ($argList -join ' '))
     } catch {
+        if ($script:CancelSignal) { $script:CancelSignal.Dispose(); $script:CancelSignal = $null }
         $progress.Visible = $false
         Add-LogLine "Не удалось запустить CoopLauncher.ps1: $($_.Exception.Message)" $colRed
         Set-Status 'Ошибка запуска проверки.' $colRed
@@ -754,10 +766,19 @@ function Start-LauncherJob {
     $timer.Start()
 }
 
+function Request-JobCancel {
+    if (!$script:CancelSignal) { return }
+    [void]$script:CancelSignal.Set()
+    Update-Buttons
+    Set-Status 'Отмена… Дождитесь завершения отката.' $colYellow
+}
+
 function Complete-LauncherJob {
     $timer.Stop()
     $code = $script:Job.ExitCode
     $kind = $script:JobKind
+    $requested = $script:CancelSignal -and $script:CancelSignal.WaitOne(0)
+    if ($script:CancelSignal) { $script:CancelSignal.Dispose(); $script:CancelSignal = $null }
     $c = $script:Counts
     $script:Job = $null
     $script:JobKind = $null
@@ -772,8 +793,16 @@ function Complete-LauncherJob {
     $tail = ''
     if ($extra.Count -gt 0) { $tail = ' (' + ($extra -join ', ') + ')' }
 
+    if ($code -eq 2) {
+        Set-Status 'Отменено. Файлы модов остались в прежнем состоянии.' $colYellow
+        return
+    }
     if ($code -eq 0) {
         $script:NeedsRepair = ($kind -eq 'fix' -or $c.conflicts -gt 0 -or ($kind -eq 'check' -and $c.plan -gt 0))
+        if ($requested) {
+            Set-Status 'Операция завершилась до получения отмены. Игра не запускалась.' $colYellow
+            return
+        }
     } elseif ($kind -ne 'check') { $script:NeedsRepair = $true }
     if ($code -eq 3 -and $kind -eq 'play') {
         Set-Status 'Запуск отменён. Проверьте конфликты и зависимости в журнале.' $colYellow
@@ -817,6 +846,7 @@ $timer.Add_Tick({
     $line = $null
     $n = 0
     while ($n -lt 200 -and $script:Job.TryDequeue([ref]$line)) { Show-LauncherLine $line; $n++ }
+    if ($script:CancelSignal -and $script:CancelSignal.WaitOne(0)) { Set-Status 'Отмена… Дождитесь завершения отката.' $colYellow }
     if ($script:Job.Finished -and $script:Job.Lines.IsEmpty) { Complete-LauncherJob }
 })
 
@@ -937,7 +967,10 @@ $txtDir.Add_TextChanged({ $buildLine.Text = 'SA:COOP   /   Выберите па
 $txtDir.Add_Leave({ Show-BuildInfo })
 $btnFix.Add_Click({ Start-LauncherJob 'fix' })
 $btnCheck.Add_Click({ Start-LauncherJob 'check' })
-$btnUpdate.Add_Click({ Start-LauncherJob 'update' })
+$btnUpdate.Add_Click({
+    if ($script:Job) { Request-JobCancel }
+    else { Start-LauncherJob 'update' }
+})
 $btnPlay.Add_Click({ Start-SelectedGame })
 function Start-VerifiedGame {
     $dir = $txtDir.Text.Trim()
@@ -964,7 +997,12 @@ $form.Add_FormClosing({
     param($s, $e)
     if ($modsPanel.Visible -and !(Confirm-Discard)) { $e.Cancel = $true; return }
     if ($script:Job) {
-        if ($script:JobKind -ne 'check') {
+        if ($script:CancelSignal) {
+            $e.Cancel = $true
+            if (!$script:CancelSignal.WaitOne(0) -and [Windows.Forms.MessageBox]::Show($form,'Отменить операцию и дождаться отката в этом окне?', 'GTA Co-op Launcher','YesNo','Question') -eq 'Yes') {
+                Request-JobCancel
+            }
+        } elseif ($script:JobKind -ne 'check') {
             [void][Windows.Forms.MessageBox]::Show($form, 'Дождитесь окончания обновления: прерывание может оставить файлы мода в промежуточном состоянии.', 'GTA Co-op Launcher', 'OK', 'Warning')
         }
         $e.Cancel = $true

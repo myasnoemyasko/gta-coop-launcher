@@ -40,14 +40,48 @@ param(
     [switch]$DryRun,
     [switch]$Yes,
     [switch]$ResolveConflicts,
-    [switch]$NoPause
+    [switch]$NoPause,
+    [string]$CancelEvent,
+    [string]$BaseArchiveDir
 )
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$script:LauncherVersion = '0.6.0'
+$script:LauncherVersion = '0.9.0'
+$script:CancelSignal = $null
+
+function Assert-NotCancelled {
+    if ($script:CancelSignal -and $script:CancelSignal.WaitOne(0)) {
+        throw [OperationCanceledException]::new('Отмена по запросу игрока')
+    }
+}
+
+# Не прерываем сам процесс PowerShell: он отвечает за откат и очистку staging.
+function Receive-Update([string]$Url, [string]$Path, [int]$Timeout = 120) {
+    Assert-NotCancelled
+    $client = [Net.WebClient]::new()
+    try {
+        $client.Headers['User-Agent'] = 'CoopLauncher'
+        if ($Path) { $task = $client.DownloadFileTaskAsync([uri]$Url,$Path) }
+        else { $task = $client.DownloadStringTaskAsync([uri]$Url) }
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+        while (!$task.IsCompleted) {
+            $cancel = $script:CancelSignal -and $script:CancelSignal.WaitOne(0)
+            if ($cancel -or $watch.Elapsed.TotalSeconds -ge $Timeout) {
+                $client.CancelAsync()
+                try { $null = $task.GetAwaiter().GetResult() } catch {}
+                Assert-NotCancelled
+                throw 'Истекло время ожидания ответа GitHub.'
+            }
+            Start-Sleep -Milliseconds 100
+        }
+        Assert-NotCancelled
+        if ($Path) { $null = $task.GetAwaiter().GetResult() }
+        else { return $task.GetAwaiter().GetResult() }
+    } finally { $client.Dispose() }
+}
 $script:ManifestSchema  = 1
 $script:RepoSubdir      = 'coop-sync'          # всё наше лежит в этой папке репозитория
 $script:WorkDirName     = 'CoopLauncher'       # служебная папка внутри папки игры
@@ -179,10 +213,11 @@ public static class CoopReparseTag {
     static extern IntPtr FindFirstFileW(string lpFileName, out WIN32_FIND_DATAW lpFindFileData);
     [DllImport("kernel32.dll")]
     static extern bool FindClose(IntPtr hFindFile);
-    public static string[] HashFiles(string root, string[] paths) {
+    public static string[] HashFiles(string root, string[] paths, System.Threading.WaitHandle cancel) {
         string[] hashes = new string[paths.Length];
         var opts = new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 };
         System.Threading.Tasks.Parallel.For(0, paths.Length, opts, i => {
+            if (cancel != null && cancel.WaitOne(0)) return;
             var path = paths[i];
             try {
                 for (string p = path; p.Length > root.Length; p = System.IO.Path.GetDirectoryName(p)) {
@@ -323,17 +358,17 @@ function Get-RepoFile {
         Copy-Item -LiteralPath $srcFile -Destination $Destination -Force
     } else {
         $url = "https://raw.githubusercontent.com/$Owner/$Repo/$($script:Ref)/$(ConvertTo-UrlPath $RepoPath)"
-        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $Destination -Headers @{ 'User-Agent' = 'CoopLauncher' } -TimeoutSec 120
+        Receive-Update $url $Destination
     }
 }
 
 # Фиксирует коммит ветки, чтобы манифест и файлы пришли из одного снимка.
 function Resolve-RemoteRef {
     try {
-        $info = Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/$Owner/$Repo/commits/$Branch" `
-            -Headers @{ 'User-Agent' = 'CoopLauncher'; 'Accept' = 'application/vnd.github+json' } -TimeoutSec 30
+        $info = Receive-Update "https://api.github.com/repos/$Owner/$Repo/commits/$Branch" -Timeout 30 | ConvertFrom-Json
         if ($info.sha -match '^[0-9a-f]{40}$') { return $info.sha }
     } catch {
+        Assert-NotCancelled
         Write-Log "GitHub API недоступен ($($_.Exception.Message)). Беру ветку '$Branch' напрямую." 'Yellow'
     }
     return $Branch
@@ -383,6 +418,7 @@ function Read-Manifest {
     $files = @()
     $seen = @{}
     foreach ($f in $rawFiles) {
+        Assert-NotCancelled
         if (-not (Test-JsonObject $f)) { throw 'Запись в files не является объектом. Обновление остановлено.' }
         $rel  = Get-JsonProperty $f 'path'
         $sha  = Get-JsonProperty $f 'sha256'
@@ -509,19 +545,16 @@ function Open-BaseArchive([string]$StagingDir) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $name = 'GTA-Coop-Base.zip'
     $expected = '6ed1612a29008d1a7ff0b52e266b796822a0ed9aa1bd3dfd1b77c60a797b0873'
-    $rootDir = if ($script:LocalSource) { $script:LocalSource } else { [IO.Path]::GetFullPath("$PSScriptRoot\..\..") }
+    $rootDir = if ($script:LocalSource) { $script:LocalSource } elseif ($BaseArchiveDir) { $BaseArchiveDir } else { [IO.Path]::GetFullPath("$PSScriptRoot\..\..") }
     $archivePath = Join-Path $rootDir $name
     if (!(Test-Path -LiteralPath $archivePath -PathType Leaf)) {
         if ($script:LocalSource) { throw "Для офлайн-установки положите $name в корень проекта." }
         $archivePath = Join-Path $StagingDir $name
         Assert-ServicePath $archivePath
         Write-Log 'Загрузка общей базы модов (234 МиБ)…' 'Cyan'
-        $client = New-Object Net.WebClient
-        try {
-            $client.Headers['User-Agent'] = 'CoopLauncher'
-            $client.DownloadFile("https://github.com/$Owner/$Repo/releases/download/base-2026.12.21/$name", $archivePath)
-        } finally { $client.Dispose() }
-    }
+        Receive-Update "https://github.com/$Owner/$Repo/releases/download/base-2026.12.21/$name" $archivePath 3600
+    } else { Write-Log "Проверка локального $name без скачивания." }
+    Assert-NotCancelled
     if ((Get-Sha256 $archivePath) -ne $expected) { throw "Неверная контрольная сумма $name" }
     return [IO.Compression.ZipFile]::OpenRead($archivePath)
 }
@@ -563,6 +596,7 @@ function Select-ConflictFiles($Items) {
 }
 
 function Invoke-CoopSync {
+    Assert-NotCancelled
     if ($ResolveConflicts -and ($BeforePlay -or $DryRun)) { throw 'Выберите только один режим.' }
     if (-not $GameDir) { $GameDir = $PSScriptRoot }
     $script:Root = [IO.Path]::GetFullPath($GameDir).TrimEnd('\')
@@ -604,6 +638,7 @@ function Invoke-CoopSync {
             Write-Log "Источник: локальная папка $script:LocalSource"
         } else {
             [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+            Write-Log 'Проверка версии на GitHub…'
             $script:Ref = Resolve-RemoteRef
             Write-Log "Источник: github.com/$Owner/$Repo @ $script:Ref"
         }
@@ -624,7 +659,11 @@ function Invoke-CoopSync {
         }
         try {
             $manifestFile = Join-Path $staging 'managed.json'
+            Assert-NotCancelled
+            if (!$script:LocalSource) { Write-Log 'Получение списка файлов managed.json с GitHub. Моды пока не скачиваются.' }
             Get-RepoFile -RepoPath "$script:RepoSubdir/manifest/managed.json" -Destination $manifestFile
+            Assert-NotCancelled
+            Write-Log 'Проверка локальных файлов и SHA-256…'
             $manifest = Read-Manifest $manifestFile
             Write-Log "Версия сборки: $($manifest.Version), управляемых файлов: $($manifest.Files.Count)"
 
@@ -649,9 +688,11 @@ function Invoke-CoopSync {
             # Такой файл не заменяется, а остаётся на месте с предупреждением.
             $conflicts = @{}
             $choices = New-Object Collections.ArrayList
-            $hashes = [CoopReparseTag]::HashFiles($script:Root, [string[]]@($manifest.Files | ForEach-Object Full))
+            $hashes = [CoopReparseTag]::HashFiles($script:Root, [string[]]@($manifest.Files | ForEach-Object Full), $script:CancelSignal)
+            Assert-NotCancelled
             $index = 0
             foreach ($f in $manifest.Files) {
+                Assert-NotCancelled
                 $managed[$f.Path.ToLowerInvariant()] = $true
                 $full = $f.Full
                 $cur = $hashes[$index++]
@@ -695,6 +736,7 @@ function Invoke-CoopSync {
                 [void]$plan.Add([pscustomobject]@{ Action = 'remove'; Path = $rel; Full = $full; Entry = $null; OldSha = $cur })
             }
 
+            Assert-NotCancelled
             if ($ResolveConflicts) {
                 if (!$choices.Count) { Write-Log 'Конфликтов нет.' 'Green'; return 0 }
                 $plan = @(Select-ConflictFiles $choices)
@@ -708,14 +750,14 @@ function Invoke-CoopSync {
             if ($plan.Count -eq 0) {
                 if ($conflicts.Count -gt 0) { Write-Log "Остальные файлы мода актуальны. Конфликтов (файлы оставлены): $($conflicts.Count)." 'Yellow' }
                 else { Write-Log 'Все файлы мода актуальны.' 'Green' }
-                if (-not $DryRun) { Save-State $statePath $manifest $conflicts }
-                return 0
+                Write-Log 'Скачивать файлы модов не требуется.'
+                if ($DryRun) { return 0 }
             }
             $labels = @{ add = '+ добавить '; update = '~ обновить '; remove = '- убрать   ' }
             $colors = @{ add = 'Green'; update = 'Cyan'; remove = 'Yellow' }
             foreach ($p in $plan) { Write-Log ($labels[$p.Action] + $p.Path) $colors[$p.Action] }
             if ($DryRun) { Write-Log 'Режим -DryRun: изменения не применены.' 'Cyan'; return 0 }
-            if (-not $Yes) {
+            if ($plan.Count -and -not $Yes) {
                 $answer = Read-Host 'Применить изменения? (y/n)'
                 if ($answer -notmatch '^(y|yes|д|да)$') { Write-Log 'Отменено.'; return 2 }
             }
@@ -724,17 +766,24 @@ function Invoke-CoopSync {
             $archive = $null
             try {
             foreach ($p in $plan) {
+                Assert-NotCancelled
                 if ($p.Action -eq 'remove') { continue }
                 $staged = Join-Path $staging ('files\' + $p.Path.Replace('/', '\'))
-                Write-Log "Загрузка $($p.Path)"
                 New-ServiceDir (Split-Path $staged -Parent)
                 if ($p.Entry.Base) {
-                    if (!$archive) { $archive = Open-BaseArchive $staging }
+                    if (!$archive) {
+                        Write-Log "Для файла $($p.Path) нужен общий архив GTA-Coop-Base.zip."
+                        $archive = Open-BaseArchive $staging
+                    }
+                    Assert-NotCancelled
+                    Write-Log "Распаковка $($p.Path)"
                     $item = $archive.GetEntry("base/$($p.Path)")
                     if (!$item -or $item.Length -ne $p.Entry.Size) { throw "В архиве отсутствует или повреждён $($p.Path)" }
                     Assert-ServicePath $staged
                     [IO.Compression.ZipFileExtensions]::ExtractToFile($item, $staged)
                 } else {
+                    if ($script:LocalSource) { Write-Log "Копирование $($p.Path)" }
+                    else { Write-Log "Загрузка $($p.Path) ($($p.Entry.Size) байт)" }
                     Get-RepoFile -RepoPath "$script:RepoSubdir/mod/$($p.Path)" -Destination $staged
                 }
                 $len = (Get-Item -LiteralPath $staged).Length
@@ -747,6 +796,8 @@ function Invoke-CoopSync {
             } finally { if ($archive) { $archive.Dispose() } }
 
             # --- применение с откатом ---
+            Assert-NotCancelled
+            if ($plan.Count) { Write-Log 'Применение изменений…' }
             $backup = Join-Path $work "backup\$stamp"
             $journal = New-Object System.Collections.ArrayList
             # Прежний state.json запоминается до изменений, чтобы откат вернул и его.
@@ -759,6 +810,7 @@ function Invoke-CoopSync {
                 # заново проверяет путь, ссылки и SHA-256; расхождение прерывает
                 # обновление, а уже сделанные шаги откатываются.
                 foreach ($p in $plan) {
+                    Assert-NotCancelled
                     if ($p.Action -eq 'add') { continue }
                     $bak = Join-Path $backup ($p.Path.Replace('/', '\'))
                     New-ServiceDir (Split-Path $bak -Parent)
@@ -766,33 +818,60 @@ function Invoke-CoopSync {
                     if (Test-PathEntry $bak) { throw "Assert-Plan: в резервной копии уже есть '$bak'." }
                     Assert-PlanSource $p
                     Move-Item -LiteralPath $p.Full -Destination $bak
-                    [void]$journal.Add(@{ Kind = 'moved'; From = $p.Full; To = $bak })
+                    [void]$journal.Add(@{ Kind = 'moved'; From = $p.Full; To = $bak; Item = $p })
                 }
                 foreach ($p in $plan) {
+                    Assert-NotCancelled
                     if ($p.Action -eq 'remove') { continue }
                     # Родительские папки проверяются на ссылки до создания и после.
                     $null = Assert-PlanTarget $p
+                    $parent = [IO.Path]::GetDirectoryName($p.Full)
+                    $dirs = @()
+                    while (![IO.Directory]::Exists($parent)) {
+                        $dirs += $parent
+                        $parent = [IO.Path]::GetDirectoryName($parent)
+                    }
+                    if ($dirs.Count) { [void]$journal.Add(@{Kind='dirs'; To=$parent; Paths=$dirs; Item=$p}) }
                     New-Item -ItemType Directory -Force -Path (Split-Path $p.Full -Parent) | Out-Null
                     $null = Assert-PlanTarget $p
                     Move-Item -LiteralPath $p.Staged -Destination $p.Full
-                    [void]$journal.Add(@{ Kind = 'placed'; From = $null; To = $p.Full })
+                    [void]$journal.Add(@{ Kind = 'placed'; From = $null; To = $p.Full; Item = $p })
                 }
                 # Запись состояния — часть той же транзакции.
+                Assert-NotCancelled
                 if (!$ResolveConflicts) { Save-State $statePath $manifest $conflicts }
+                Assert-NotCancelled
             } catch {
                 # Исходная ошибка запоминается сразу: дальше ни журнал, ни шаги отката её не подменят.
                 $original = $_.Exception
                 $failure = $original.Message.TrimEnd('.')
                 $script:InRollback = $true
-                Write-Log "Ошибка: $failure. Откатываю изменения." 'Red'
+                $rollbackFailed = $false
+                if ($original -is [OperationCanceledException]) { Write-Log 'Отмена. Откатываю изменения.' 'Yellow' }
+                else { Write-Log "Ошибка: $failure. Откатываю изменения." 'Red' }
                 for ($i = $journal.Count - 1; $i -ge 0; $i--) {
                     $j = $journal[$i]
                     try {
-                        if ($j.Kind -eq 'placed') { Remove-Item -LiteralPath $j.To -Force }
-                        else { Move-Item -LiteralPath $j.To -Destination $j.From -Force }
-                    } catch { Write-Log "Не удалось откатить $($j.To): $($_.Exception.Message)" 'Red' }
+                        $target = Resolve-ModTarget $script:Root $j.Item.Path -KeepOff:($j.Item.Full.EndsWith('.coop-off'))
+                        if ($target -ne $j.Item.Full) { throw 'Путь изменён во время отката.' }
+                        if ($j.Kind -eq 'placed') {
+                            if ((Get-Sha256 $target) -ne $j.Item.Entry.Sha256) { throw 'Новый файл изменён извне.' }
+                            Remove-Item -LiteralPath $target -Force
+                        }
+                        elseif ($j.Kind -eq 'dirs') {
+                            foreach ($dir in $j.Paths) {
+                                if ([IO.Directory]::Exists($dir)) { [IO.Directory]::Delete($dir) }
+                            }
+                        } else {
+                            Assert-ServicePath $j.To
+                            if ((Get-Sha256 $j.To) -ne $j.Item.OldSha) { throw 'Резервная копия изменилась.' }
+                            [IO.File]::Move($j.To,$target)
+                        }
+                    } catch { $rollbackFailed = $true; Write-Log "Не удалось откатить $($j.To): $($_.Exception.Message)" 'Red' }
                 }
                 try {
+                    Assert-ServicePath $statePath
+                    Assert-ServicePath "$statePath.tmp"
                     if ($stateExisted) {
                         $now = $null
                         if (Test-PathEntry $statePath) { $now = [IO.File]::ReadAllBytes($statePath) }
@@ -803,7 +882,9 @@ function Invoke-CoopSync {
                         [IO.File]::Delete($statePath)
                     }
                     if (Test-PathEntry "$statePath.tmp") { [IO.File]::Delete("$statePath.tmp") }
-                } catch { Write-Log "Не удалось восстановить state.json: $($_.Exception.Message)" 'Red' }
+                } catch { $rollbackFailed = $true; Write-Log "Не удалось восстановить state.json: $($_.Exception.Message)" 'Red' }
+                if ($rollbackFailed) { throw "Откат неполный. Проверьте журнал и резервные копии в $backup." }
+                if ($original -is [OperationCanceledException]) { throw $original }
                 throw (New-Object InvalidOperationException ("Обновление не применено: $failure", $original))
             }
             foreach ($p in $plan) {
@@ -812,6 +893,7 @@ function Invoke-CoopSync {
                 catch { Write-Log "Не удалось убрать пустую папку для $($p.Path): $($_.Exception.Message)" 'DarkYellow' }
             }
 
+            if (!$plan.Count) { return 0 }
             $n = @{ add = 0; update = 0; remove = 0 }
             foreach ($p in $plan) { $n[$p.Action]++ }
             Write-Log ("Готово: добавлено {0}, обновлено {1}, убрано {2}." -f $n.add, $n.update, $n.remove) 'Green'
@@ -956,10 +1038,15 @@ if ($MyInvocation.InvocationName -eq '.') { return }
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 $code = 1
 try {
+    if ($CancelEvent) { $script:CancelSignal = [Threading.EventWaitHandle]::OpenExisting($CancelEvent) }
     $code = Invoke-CoopSync
+} catch [OperationCanceledException] {
+    Write-Log 'Отменено. Файлы модов и состояние установки сохранены в прежнем виде.' 'Yellow'
+    $code = 2
 } catch {
     Write-Log "Ошибка: $($_.Exception.Message)" 'Red'
     $code = 1
 }
+if ($script:CancelSignal) { $script:CancelSignal.Dispose() }
 if (-not $NoPause -and -not $Yes) { [void](Read-Host 'Нажмите Enter, чтобы закрыть') }
 exit $code

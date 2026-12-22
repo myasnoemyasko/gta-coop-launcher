@@ -15,7 +15,8 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$GameDir
+    [string]$GameDir,
+    [switch]$SelfTest
 )
 
 Set-StrictMode -Version 2.0
@@ -174,6 +175,7 @@ function New-DarkButton {
 $btnBrowse = New-DarkButton 'Обзор…' 514 96 88 'Top, Right'
 $btnCheck  = New-DarkButton 'Проверить обновления' 18 136 180
 $btnUpdate = New-DarkButton 'Обновить' 206 136 120
+$btnFix = New-DarkButton 'Конфликты' 334 136 110
 $btnPlay   = New-DarkButton 'Запустить игру' 452 136 150 'Top, Right'
 $btnPlay.ForeColor = $colAccent
 
@@ -253,6 +255,7 @@ function Update-Buttons {
     $txtDir.ReadOnly   = $busy
     $chkLocal.Enabled  = -not $busy
     $btnCheck.Enabled  = (-not $busy) -and $ok
+    $btnFix.Enabled = (-not $busy) -and $ok
     $btnUpdate.Enabled = (-not $busy) -and $ok
     $btnPlay.Enabled   = (-not $busy) -and [bool](Get-GameExecutable $dir)
     if (-not $busy) {
@@ -288,6 +291,12 @@ function Show-LauncherLine {
     elseif ($Line -match '^\+ ')                              { $color = $colGreen;  $script:Counts.plan++; $script:PlanTotal++ }
     elseif ($Line -match '^~ ')                               { $color = $colCyan;   $script:Counts.plan++; $script:PlanTotal++ }
     elseif ($Line -match '^- ')                               { $color = $colYellow; $script:Counts.plan++ }
+    # Архив нужен для извлечения файлов плана, сам в план не входит.
+    elseif ($Line -match '^Загрузка общей базы модов(?:\s|$)') {
+        $progress.Style = 'Marquee'
+        $progress.MarqueeAnimationSpeed = 30
+        Set-Status $Line $colCyan
+    }
     elseif ($Line -match '^Загрузка (.+)$') {
         $script:Loaded++
         if ($script:PlanTotal -gt 0) {
@@ -302,7 +311,7 @@ function Show-LauncherLine {
 }
 
 function Start-LauncherJob {
-    param([ValidateSet('check', 'update', 'play')][string]$Kind)
+    param([ValidateSet('check', 'update', 'play', 'fix')][string]$Kind)
     if ($script:Job) { return }
     $dir = $txtDir.Text.Trim()
     if (-not (Test-GameDir $dir)) { Update-Buttons; return }
@@ -310,7 +319,7 @@ function Start-LauncherJob {
         [void][Windows.Forms.MessageBox]::Show($form, "Не найден CoopLauncher.ps1 рядом с окном лаунчера:`n$script:LauncherScript", 'GTA Co-op Launcher', 'OK', 'Error')
         return
     }
-    if ($Kind -ne 'check') {
+    if ($Kind -in @('update','play')) {
         $operation = if ($Kind -eq 'play') { 'Обновить сборку и запустить gta-sa.exe' } else { 'Обновить файлы мода' }
         $answer = [Windows.Forms.MessageBox]::Show($form,
             "$operation в папке:`n$dir`n`nИзменённые вами файлы не заменяются (будет показан конфликт), прежние версии сохраняются в CoopLauncher\backup. Игра должна быть закрыта.`n`nПродолжить?",
@@ -322,6 +331,7 @@ function Start-LauncherJob {
                  '-File', (ConvertTo-QuotedPath $script:LauncherScript),
                  '-GameDir', (ConvertTo-QuotedPath $dir), '-NoPause')
     if ($Kind -eq 'check') { $argList += '-DryRun' } else { $argList += '-Yes' }
+    if ($Kind -eq 'fix') { $argList += '-ResolveConflicts' }
     if ($Kind -eq 'play') { $argList += '-BeforePlay' }
     if ($chkLocal.Visible -and $chkLocal.Checked) { $argList += @('-Source', (ConvertTo-QuotedPath $script:ProjectRoot)) }
 
@@ -382,17 +392,22 @@ function Complete-LauncherJob {
         Start-VerifiedGame
         return
     }
+    if ($kind -eq 'fix') {
+        Set-Status 'Проверка конфликтов завершена. После переноса нажмите «Обновить».' $colCyan
+        return
+    }
     $color = $colGreen
     if ($extra.Count -gt 0) { $color = $colYellow }
     if ($kind -eq 'check') {
-        if ($c.plan -gt 0) { Set-Status "Доступно изменений: $($c.plan). Нажмите «Обновить».$tail" $colCyan }
+        if ($c.conflicts -gt 0) { Set-Status "Нажмите «Конфликты», чтобы выбрать файлы.$tail" $colYellow }
+        elseif ($c.plan -gt 0) { Set-Status "Доступно изменений: $($c.plan). Нажмите «Обновить».$tail" $colCyan }
         else { Set-Status "Обновлений нет, файлы мода актуальны.$tail" $color }
     } else {
         Set-Status "Обновление завершено.$tail" $color
     }
     if ($c.conflicts -gt 0) {
         [void][Windows.Forms.MessageBox]::Show($form,
-            "Некоторые файлы мода изменены у вас или установлены не лаунчером, поэтому они оставлены без изменений ($($c.conflicts)).`n`nСписок — в окне лаунчера (строки «Конфликт»). Чтобы получить версию мода, переименуйте или удалите такой файл и обновите снова.",
+            "Некоторые файлы мода изменены у вас или установлены не лаунчером, поэтому они оставлены без изменений ($($c.conflicts)).`n`nСписок — в окне лаунчера (строки «Конфликт»). Нажмите «Конфликты», отметьте файлы для резервного копирования и удаления, затем нажмите «Обновить».",
             'GTA Co-op Launcher', 'OK', 'Warning')
     }
 }
@@ -429,6 +444,7 @@ $btnBrowse.Add_Click({
     } finally { $dlg.Dispose() }
 })
 $txtDir.Add_TextChanged({ Update-Buttons })
+$btnFix.Add_Click({ Start-LauncherJob 'fix' })
 $btnCheck.Add_Click({ Start-LauncherJob 'check' })
 $btnUpdate.Add_Click({ Start-LauncherJob 'update' })
 $btnPlay.Add_Click({ Start-LauncherJob 'play' })
@@ -473,6 +489,29 @@ if ($initial) { Set-Status 'Готово к работе. Нажмите «Пр�
 Add-LogLine '«Запустить игру» сначала синхронизирует моды. При конфликте запуск отменяется.' $colDim
 if ($chkLocal.Visible) { Add-LogLine "Найдена локальная копия проекта: $script:ProjectRoot" $colDim }
 
-[void]$form.ShowDialog()
+if ($SelfTest) {
+    if (!(Test-Path -LiteralPath $script:LauncherScript -PathType Leaf)) { throw 'Missing updater' }
+    $txtDir.Text = ''
+    Update-Buttons
+    if ($btnFix.Enabled -or $btnPlay.Enabled) { throw 'Empty game path' }
+    $txtDir.Text = Join-Path $PSScriptRoot 'missing path'
+    if ($btnFix.Enabled -or $btnUpdate.Enabled) { throw 'Invalid game path' }
+    $fake = Join-Path $PSScriptRoot 'test game'
+    if (!(Test-Path -LiteralPath $fake)) {
+        try {
+            [void][IO.Directory]::CreateDirectory("$fake\models")
+            [IO.File]::WriteAllText("$fake\gta-sa.exe",'')
+            [IO.File]::WriteAllText("$fake\models\gta3.img",'')
+            $txtDir.Text = $fake
+            if (!$btnFix.Enabled -or (Get-GameExecutable $fake) -ne "$fake\gta-sa.exe") { throw 'Game path with spaces' }
+        } finally {
+            [IO.File]::Delete("$fake\gta-sa.exe")
+            [IO.File]::Delete("$fake\models\gta3.img")
+            [IO.Directory]::Delete("$fake\models")
+            [IO.Directory]::Delete($fake)
+        }
+    }
+    if ($btnFix.Right -gt $btnPlay.Left) { throw 'Button overlap' }
+} else { [void]$form.ShowDialog() }
 $timer.Dispose()
 $form.Dispose()

@@ -209,8 +209,21 @@ Check ((Text "$game\moonloader\MyScript.lua") -eq 'user script') 'чужой ф�
 Check (Test-Path "$game\CoopLauncher\state.json") 'state.json создан'
 $statePaths = @(((Text "$game\CoopLauncher\state.json") | ConvertFrom-Json).files | ForEach-Object { $_.path })
 Check (($statePaths -contains 'CoopSave/save.lua') -and -not ($statePaths -contains 'moonloader/CoopHub.lua')) 'конфликтный файл не записан в state.json как установленный'
-Write-Host '1b. Игрок убрал свой файл — версия мода ставится'
-Remove-Item -LiteralPath "$game\moonloader\CoopHub.lua"
+Write-Host '1b. Выбор конфликта в тестовой копии без диалога'
+$originalLauncher = $launcher
+try {
+    $launcher = Join-Path $base 'ConflictTest.ps1'
+    $codeText = [IO.File]::ReadAllText($originalLauncher)
+    $marker = 'function Select-ConflictFiles($Items) {'
+    foreach ($answer in @('return', 'return $Items | Where-Object { $_.Path -eq "moonloader/CoopHub.lua" }')) {
+        [IO.File]::WriteAllText($launcher,$codeText.Replace($marker,$marker + "`r`n" + $answer + "`r`n"),[Text.UTF8Encoding]::new($true))
+        Check ((Run-Launcher @('-ResolveConflicts')) -eq 0) 'обработка конфликтов'
+        if ($answer -eq 'return') { Check ((Text "$game\moonloader\CoopHub.lua") -ceq 'hub edited by user') 'отмена сохраняет файл' }
+    }
+    Check (!(Test-Path "$game\moonloader\CoopHub.lua")) 'конфликт убран из игры'
+    $savedConflict = @(Get-ChildItem "$game\CoopLauncher\backup" -Filter CoopHub.lua -File -Recurse)
+    Check ($savedConflict.Count -eq 1 -and (Text $savedConflict[0].FullName) -ceq 'hub edited by user') 'копия совпадает'
+} finally { $launcher = $originalLauncher }
 Check ((Run-Launcher) -eq 0) 'код выхода 0'
 Check ((Text "$game\moonloader\CoopHub.lua") -ceq 'hub v1') 'файл мода установлен'
 

@@ -4,6 +4,7 @@ local state,reply
 -- process only, independently for the host and for offline play.
 local ffi=require("ffi")
 ffi.cdef[[
+ void __stdcall Sleep(unsigned long);
  unsigned long __stdcall GetCurrentProcessId(void);
  unsigned long __stdcall GetEnvironmentVariableA(const char*,char*,unsigned long);
  int __stdcall SetEnvironmentVariableA(const char*,const char*);
@@ -36,6 +37,11 @@ local lengths={
  [558]=60,[601]=90,[602]=10,[607]=60,[608]=60,[610]=60,[611]=60,
  [612]=60,[613]=120,[614]=90,
  [615]=30,[616]=30,[617]=30,[618]=10,[619]=60,[620]=10,[621]=60,[622]=30,[623]=5,[624]=30,[625]=30,[626]=30,[627]=30,[628]=30,[629]=30,[630]=30,[631]=60,[632]=30,[633]=30,[634]=30,[635]=60,[636]=60,[637]=60,[638]=30,[639]=30,[640]=60,[641]=30,[642]=30,[643]=30,[644]=30,[645]=60,[646]=120,[647]=240,[648]=120,[649]=30,
+ [650]=60,[651]=30,[652]=60,[653]=60,[654]=60,[655]=30,[656]=60,[657]=30,[658]=30,[659]=30,[660]=120,[661]=120,[662]=60,
+ [663]=30,[664]=30,[665]=60,[666]=60,[667]=60,[668]=30,[669]=30,[670]=120,[671]=60,[672]=30,[673]=30,
+ [674]=120,[675]=60,[676]=45,[677]=30,[678]=20,[679]=30,[680]=30,[681]=30,[682]=90,[683]=5,[684]=15,
+ [685]=60,[686]=30,[687]=15,[688]=15,[689]=60,[690]=60,[691]=120,[692]=30,[693]=30,[694]=120,[695]=30,[696]=60,[697]=60,
+ [698]=60,[699]=60,[700]=60,[701]=60,[702]=60,[703]=30,[704]=60,[705]=60,[706]=60,[707]=30,[708]=60,[709]=60,[710]=60,[711]=60,[712]=60,[713]=60,[714]=60,[715]=60,[716]=60,[717]=60,[718]=60,[719]=14,
 }
 local list,defs={},{}
 local function group(cat,lines)
@@ -84,6 +90,11 @@ group(1,[[
 624. Explosive Bullets
 625. Fire Bullets
 626. Gravity Guns
+663. Portal Guns
+664. Portal Snipers
+665. Vehicular Bullets
+666. Heavy Weapon Recoil
+667. Shoot Through Everything
 627! Weapons Pack 1
 628! Weapons Pack 2
 629! Weapons Pack 3
@@ -137,6 +148,19 @@ group(2,[[
 618. Pedal to the Metal
 619. Vehicle Comedy Controls
 622. Drive Wander
+650. You Control Every Car
+651. Detach all Car Parts
+652. Huge Car Wheels
+653. Swinging Car Doors
+654. Ghost Cars
+655. Very Greasy Tires
+656. Vehicle-Mounted Rockets
+657. Random Tire Dropping
+658. No Car to Car Collision
+659! Teleport All Vehicles in Front of You
+660. Taxi Bug (Taxis Everywhere)
+661. Hydraulics
+662. Big Rigs Handling
 ]])
 group(3,[[
 34. Earthquake
@@ -177,6 +201,12 @@ group(3,[[
 641! Teleport All Peds To You
 642! Ignite All Peds
 648. No Water Collision
+668! Give Everyone RPGs
+669! Give Everyone Miniguns
+670. Mitosis on Ped Death
+671. It's Raining Men
+672. Everyone Ignores Player
+673! Spawn Companion Sweet
 ]])
 group(4,[[
 601. Color Shifter
@@ -228,6 +258,41 @@ group(4,[[
 637. Ball Peds
 645. GTA 2
 646. TrackMania Canyon Camera
+685. First Person
+686. Free Camera
+687. Rolling Camera
+688. Spinning Camera
+689. Sideways Camera
+690. Tilted Camera
+691. TrackMania Stadium Camera
+692. Mirrored HUD
+693. Mirrored World
+694. Windows 98 HUD
+695. Underwater (Screen Filter)
+696. Zoomed In Radar
+697. Zoomed Out Radar
+698. Nightmare Player
+699. Nightmare Peds
+700. Spinning Player
+701. Spinning Cars
+702. Spinning Peds
+703. Spinning Buildings
+704. Rolling Player
+705. Rolling Cars
+706. Rolling Peds
+707. Rolling Buildings
+708. Flat World
+709. Tiny World
+710. Tall World
+711. Flipped World
+712. Warping World
+713. Inverted World
+714. Paper Mario
+715. Big Cars
+716. Tiny Cars
+717. Wide Player
+718. Very Wide Player
+719. W I D E   C A R L
 647. No Visible Water
 ]])
 group(5,[[
@@ -263,6 +328,17 @@ group(5,[[
 516- Stadia Mode
 534. Invert Mouse & Right Stick
 649. HelixSnake Mode
+674. Quake/Half-Life Movement
+675. Become a Bouncy Ball
+676. Reverse Forcefield
+677. Attach Nearest Ped to You
+678. Attach to Nearest Car
+679. Pinball
+680. Beyblades
+681. Airbreak
+682. Float Above Cars
+683. Launch into Narnia
+684. No Collision on Foot
 ]])
 group(6,[[
 4- Nothing
@@ -311,7 +387,7 @@ local function persist(h)
 end
 local recent=history("rotation")
 local guard={}
-for _,id in ipairs{34,39,67,105,106,165,168,228,229,240,243,244,245,252,262,343,358,359,422,426,444,491,615,616,626,649}do guard[id]=true end
+for _,id in ipairs{34,39,67,105,106,165,168,228,229,240,243,244,245,252,262,343,358,359,422,426,444,491,615,616,626,649,674,675,676,677,678,679,680,681,683,684}do guard[id]=true end
 local personal=get("PersonalChaos",0,0,1)==1
 local peers,helloAt,helloState={},0,nil
 local personalList,personalAllowed={},{}
@@ -324,11 +400,11 @@ local function allDriving(driving)
  for _,peer in pairs(peers)do if not peer.ready or not peer.driving then return false end end
  return true
 end
-for _,id in ipairs{616,618,619,622,113,367,80,81,82,101,105,114,144,164,227,252,349,358,359,475}do ownCar[id]=true end
+for _,id in ipairs{651,653,656,657,658,661,662,616,618,619,622,113,367,80,81,82,101,105,114,144,164,227,252,349,358,359,475}do ownCar[id]=true end
 for _,e in ipairs(list)do
  local cat,id=e[1],e[5]
  if ownCar[id] or cat==5 and ({[132]=1,[133]=1,[171]=1,[179]=1,[225]=1,[226]=1,[269]=1,[306]=1,[354]=1,[371]=1,[372]=1,[389]=1})[id] then needsDriver[id]=true end
- if (cat==1 and id~=268) or (cat==4 and (id<633 or id>637)) or cat==5 or ownCar[id] or id==38 or id==149 or id==233 or id==373 or id==374 or id==346 or id==87 then
+ if (cat==1 and id~=268) or (cat==4 and id<698 and (id<633 or id>637)) or cat==5 or ownCar[id] or id==38 or id==149 or id==233 or id==373 or id==374 or id==346 or id==87 then
   personalAllowed[id]=true
   personalList[#personalList+1]=e
  end
@@ -356,7 +432,7 @@ local function add(id,t,sharedSeed)
  local sec=(id==544 or id==545) and 5 or id==9 and 2.5 or defs[id][4] and 2 or (duration==0 and defs[id][6] or duration)
  active[#active+1]={id=id,n=seq,seed=sharedSeed or math.random(1,65535),untilAt=t+sec,len=sec,fresh=true}
 end
-local riding=false
+local riding,localDriver=false,false
 local function choose(t,driving,regular,used,seat)
  local allRiding,anyRiding=seat,seat
  if not personal then
@@ -370,8 +446,14 @@ local function choose(t,driving,regular,used,seat)
  for _,e in ipairs(list)do
     local id=e[5]
     local carOnly=needsDriver[id]
+    -- One driver is enough for shared rides. Passengers never issue a second command.
+    if id>=650 and carOnly and allRiding and not personal then
+       local hasDriver=false
+       for _,p in pairs(peers)do if p.driving then hasDriver=true end end
+       if hasDriver or localDriver then carOnly=false end
+    end
     
-    if e[3] and (id~=646 or allRiding) and not ((id==643 or id==644) and anyRiding) and (not personal or personalAllowed[id]) and (not regular or e[1]~=6) and (driving or not carOnly) and not find(id) then pool[#pool+1]=id end
+    if e[3] and ((id~=646 and id~=682 and id~=691) or allRiding) and not ((id==643 or id==644 or id==719 or id==674 or id==675 or id==684) and anyRiding) and (not personal or personalAllowed[id]) and (not regular or e[1]~=6) and (driving or not carOnly) and not find(id) then pool[#pool+1]=id end
  end
  if #pool==0 then return end
  local last,free,unused={},{},{}
@@ -401,7 +483,8 @@ local function trigger(id,t,driving)
  if not id then return end
  if id>=22 and id<=25 then remember(id) end
  if id==22 then
-   -- Clear the cycle, retaining the separate last-20 safety window.
+   -- Explicit reset also clears the recent window. Automatic rollover keeps it.
+   for i=#recent,1,-1 do recent[i]=nil end
    recent.drawn={};persist(recent)
  elseif id==24 then clearRound()
  elseif id==25 then for _,v in ipairs(active)do if not defs[v.id][4] then v.untilAt=t+v.len end end
@@ -561,6 +644,7 @@ local function paint(id,a,len,seed,seq)
  end
 end
 local function step(t,role,ready,driving,msg,owner,reports,seat)
+ localDriver=driving
  riding=driving or seat or false
  local dt=math.min(.1,t-(prevTime or t));prevTime=t
  if role~=prev or host~=owner then
@@ -648,13 +732,23 @@ local function step(t,role,ready,driving,msg,owner,reports,seat)
     -- Keep unconsumed events until the player is ready or the event expires.
     return
  end
+ local protected=find(150) or find(477) or find(151)
+ if not protected then for _,ev in ipairs(active)do if guard[ev.id] then protected=true;break end end end
+ local function dispatch(v,fresh,age)
+    if v.id==71 and protected then return end
+    if role==0 and (v.id==5 or v.id==9) then
+       if v.id==5 or fresh then kernel.Sleep(v.id==5 and 100 or 2500) end
+       return
+    end
+    effect(v.id,fresh,v.seed,dt,age,role>0 and not personal)
+ end
  -- A one-shot must survive short cutscenes and multiple snapshots per render.
  if guest then
   for _,key in ipairs(order)do
    local item=pending[key]
    local v=item.event
    if not consumed[key] and (driving or not needsDriver[v.id]) then
-    effect(v.id,true,v.seed,dt,0,guest and not personal)
+    dispatch(v,true,0)
     consumed[key]=t+30;pending[key]=nil
    end
   end
@@ -664,15 +758,21 @@ local function step(t,role,ready,driving,msg,owner,reports,seat)
     if guard[v.id] then effect(150,false,v.seed,dt,0,role>0 and not personal);break end
  end
  local visible=hud and not find(26) and not find(9) and not find(544) and not find(545)
- if visible then overlay(0,0,(nextAt-t)/span,("Наступний ефект через %d с"):format(math.max(0,math.ceil(nextAt-t))))end
  for i,v in ipairs(active)do
     local left=v.untilAt-t
     local age=math.max(0,v.len-left)
     local e=defs[v.id]
-    if not e[4] or (not guest and v.fresh) then effect(v.id,v.fresh,v.seed,dt,age,role>0 and not personal)end
+    if not e[4] or (not guest and v.fresh) then dispatch(v,v.fresh,age)end
     v.fresh=false
-    if e[1]==4 then paint(v.id,age,v.len,v.seed,v.n)end
-    if visible then overlay(0,i,left/v.len,caption(e,v,age)..(e[4] and "" or ("   %d с"):format(math.ceil(left))))end
+    if e[1]==4 and not (role==0 and (v.id==5 or v.id==9)) then paint(v.id,age,v.len,v.seed,v.n)end
+ end
+ if visible then overlay(0,0,(nextAt-t)/span,("Наступний ефект через %d с"):format(math.max(0,math.ceil(nextAt-t))))end
+ if visible then
+ for i,v in ipairs(active)do
+    local left=v.untilAt-t
+    local age=math.max(0,v.len-left)
+    local e=defs[v.id]
+    overlay(0,i,left/v.len,caption(e,v,age)..(e[4] and "" or ("   %d с"):format(math.ceil(left))))end
  end
 end
 return {step=step,hot=function()return hotkey end,draw=function(x,y,d,c)

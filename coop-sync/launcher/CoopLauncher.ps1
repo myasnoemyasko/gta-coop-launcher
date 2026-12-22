@@ -39,6 +39,7 @@ param(
     [switch]$BeforePlay,
     [switch]$DryRun,
     [switch]$Yes,
+    [switch]$ResolveConflicts,
     [switch]$NoPause
 )
 
@@ -46,7 +47,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$script:LauncherVersion = '0.2.0'
+$script:LauncherVersion = '0.3.0'
 $script:ManifestSchema  = 1
 $script:RepoSubdir      = 'coop-sync'          # всё наше лежит в этой папке репозитория
 $script:WorkDirName     = 'CoopLauncher'       # служебная папка внутри папки игры
@@ -489,7 +490,44 @@ function Open-BaseArchive([string]$StagingDir) {
     return [IO.Compression.ZipFile]::OpenRead($archivePath)
 }
 
+function Select-ConflictFiles($Items) {
+    Add-Type -AssemblyName System.Windows.Forms
+    $window = New-Object Windows.Forms.Form
+    try {
+        $window.Text = 'Конфликты файлов GTA Co-op'
+        $window.ClientSize = [Drawing.Size]::new(760,440)
+        $window.StartPosition = 'CenterScreen'
+        $window.TopMost = $true
+        $info = New-Object Windows.Forms.Label
+        $info.SetBounds(14,10,730,62)
+        $info.Text = "Папка игры: $script:Root`nОтметьте файлы для переноса в CoopLauncher\backup. Они могут содержать ваши изменения.`nПосле переноса нажмите «Обновить» в главном окне, чтобы получить текущие версии."
+        $list = New-Object Windows.Forms.CheckedListBox
+        $list.SetBounds(14,76,730,296)
+        $list.CheckOnClick = $true
+        $list.HorizontalScrollbar = $true
+        foreach ($item in $Items) { [void]$list.Items.Add("$($item.Path)    SHA-256 $($item.OldSha)", $false) }
+        $ok = New-Object Windows.Forms.Button
+        $ok.SetBounds(362,389,252,34)
+        $ok.Text = 'Удалить выбранные с резервной копией'
+        $ok.Enabled = $false
+        $list.Add_ItemCheck({ param($sender,$e)
+            $ok.Enabled = ($sender.CheckedItems.Count + [int]$e.NewValue - [int]$e.CurrentValue) -gt 0
+        })
+        $ok.DialogResult = 'OK'
+        $cancel = New-Object Windows.Forms.Button
+        $cancel.SetBounds(624,389,120,34)
+        $cancel.Text = 'Отмена'
+        $cancel.DialogResult = 'Cancel'
+        $window.CancelButton = $cancel
+        $window.Controls.AddRange(@($info,$list,$ok,$cancel))
+        if ($window.ShowDialog() -eq 'OK') {
+            foreach ($i in $list.CheckedIndices) { $Items[$i] }
+        }
+    } finally { $window.Dispose() }
+}
+
 function Invoke-CoopSync {
+    if ($ResolveConflicts -and ($BeforePlay -or $DryRun)) { throw 'Выберите только один режим.' }
     if (-not $GameDir) { $GameDir = $PSScriptRoot }
     $script:Root = [IO.Path]::GetFullPath($GameDir).TrimEnd('\')
     if (-not ((Test-Path -LiteralPath (Join-Path $script:Root 'gta_sa.exe')) -or (Test-Path -LiteralPath (Join-Path $script:Root 'gta-sa.exe'))) -or
@@ -574,6 +612,7 @@ function Invoke-CoopSync {
             # опубликованной версией (изменён игроком или поставлен не лаунчером).
             # Такой файл не заменяется, а остаётся на месте с предупреждением.
             $conflicts = @{}
+            $choices = New-Object Collections.ArrayList
             foreach ($f in $manifest.Files) {
                 $managed[$f.Path.ToLowerInvariant()] = $true
                 $full = Resolve-ManagedPath -Root $script:Root -RelPath $f.Path
@@ -587,6 +626,8 @@ function Invoke-CoopSync {
                     [void]$plan.Add([pscustomobject]@{ Action = 'update'; Path = $f.Path; Full = $full; Entry = $f; OldSha = $cur })
                 } else {
                     $conflicts[$f.Path.ToLowerInvariant()] = $true
+                    [void]$choices.Add([pscustomobject]@{ Action='remove'; Path=$f.Path; Full=$full; Entry=$null; OldSha=$cur })
+                    if ($ResolveConflicts) { continue }
                     Write-Log "Конфликт: '$($f.Path)' не совпадает ни с одной опубликованной версией мода (изменён игроком или установлен не лаунчером). Файл оставлен без изменений. Чтобы получить версию мода, переименуйте или удалите его и запустите лаунчер снова." 'Yellow'
                 }
             }
@@ -606,12 +647,22 @@ function Invoke-CoopSync {
                 if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { continue }
                 $cur = Get-Sha256 $full
                 if (-not (Test-KnownVersion $manifest.Known $rel $cur)) {
+                    if ($ResolveConflicts -and $manifest.Retired -contains $rel) {
+                        [void]$choices.Add([pscustomobject]@{ Action='remove'; Path=$rel; Full=$full; Entry=$null; OldSha=$cur })
+                        continue
+                    }
                     Write-Log "Пропуск удаления '$rel': SHA-256 не совпадает ни с одной известной версией мода, принадлежность не подтверждена. Файл оставлен; если он не нужен, удалите его вручную." 'Yellow'
                     continue
                 }
                 [void]$plan.Add([pscustomobject]@{ Action = 'remove'; Path = $rel; Full = $full; Entry = $null; OldSha = $cur })
             }
 
+            if ($ResolveConflicts) {
+                if (!$choices.Count) { Write-Log 'Конфликтов нет.' 'Green'; return 0 }
+                $plan = @(Select-ConflictFiles $choices)
+                if (!$plan.Count) { Write-Log 'Перенос отменён.'; return 0 }
+                $conflicts.Clear()
+            }
             if ($BeforePlay -and ($missing -or $conflicts.Count)) {
                 Write-Log 'Запуск отменён. Проверьте зависимости и конфликты выше. Файлы мода не изменены.' 'Yellow'
                 return 3
@@ -689,7 +740,7 @@ function Invoke-CoopSync {
                     [void]$journal.Add(@{ Kind = 'placed'; From = $null; To = $p.Full })
                 }
                 # Запись состояния — часть той же транзакции.
-                Save-State $statePath $manifest $conflicts
+                if (!$ResolveConflicts) { Save-State $statePath $manifest $conflicts }
             } catch {
                 # Исходная ошибка запоминается сразу: дальше ни журнал, ни шаги отката её не подменят.
                 $original = $_.Exception

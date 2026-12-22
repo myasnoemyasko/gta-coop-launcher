@@ -88,6 +88,7 @@ local function draw()
   if direct then selectPage(direct)end
   reset()
  end
+ if chaosBeforeHub then chaosBeforeHub() end
  local x,y,d,c=pointer(visible)
  if visible and x==nil then visible=false;reset()end
  if visible and x then

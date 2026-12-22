@@ -115,13 +115,13 @@ coop-sync/
 Проверка лаунчера без сети и без настоящей игры:
 `powershell -NoProfile -ExecutionPolicy Bypass -File coop-sync\tools\Test-Launcher.ps1`
 
-## Состав `mod/` (версия 2026.12.21.2)
+## Состав `mod/` (версия 2026.12.22.1)
 
 Взято из рабочей папки игры (SA:COOP 0.3.6, протокол 68):
 
 - CoopHub: `moonloader/CoopHub.lua`, `moonloader/lib/CoopHub/{Chaos,SavePoint,Waypoint}.lua`,
   `moonloader/lib/coopChaos.dll`, `moonloader/lib/coopSave.dll`, `CoopHub-UA.txt`;
-- CoopChaos: `Effects-UA.tsv`, `Readme-UA.txt`, `lift.mp3`, `pepega.png`, лицензии;
+- CoopChaos: `Effects-UA.tsv`, `Readme-UA.txt`, `lift.mp3`, `wide.mp3`, `boowomp.mp3`, `mcm2launch.mp3`, `pepega.png`, лицензии;
 - CoopSave: `save.lua`, `Readme-UA.txt`, лицензии;
 - CLEO 4.4.4 и три расширения из рабочей сборки заменяют четыре файла базового архива;
 - MoonLoader 026 (blast.hk): `MoonLoader.asi`, `lua51.dll`, `bass.dll`, `MoonLoader.txt`,
@@ -129,3 +129,7 @@ coop-sync/
 
 Личные настройки (`CoopChaos/settings.ini`, `CoopSave/settings.ini`, `moonloader/ChaosShop.ini`,
 `scripts/AutoSaveMenu*.ini`) в сборку не входят: без них скрипты берут значения по умолчанию (`setting(имя, по_умолчанию)`).
+
+## Сборка EXE
+
+Из корня проекта запустите powershell.exe -NoProfile -ExecutionPolicy Bypass -File coop-sync\tools\Build-Exe.ps1. После изменений скриптов пересоберите EXE. Ключ --self-test проверяет запуск окна без старта игры.

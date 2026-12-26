@@ -385,9 +385,75 @@ $reportTimer.Add_Tick({
     } catch { Set-Status "Ошибка диагностики: $($_.Exception.Message)" $colRed }
     finally { Reset-Report }
 })
+$script:scareActive=$false
+$script:scareRandom=New-Object System.Random
+$scareClock=New-Object Windows.Forms.Timer
+$scareClock.Interval=1000
+$scareEnd=New-Object Windows.Forms.Timer
+$scareEnd.Interval=5700
+$scareImage=[Drawing.Image]::FromFile((Join-Path $PSScriptRoot 'scare.png'))
+$script:overlays=@()
+$script:scareSound=$null
+function Stop-Scare {
+    $scareEnd.Stop()
+    $script:scareActive=$false
+    if($script:scareSound){$script:scareSound.Stop()}
+    foreach($screenWindow in $script:overlays){$screenWindow.Dispose()}
+    $script:overlays=@()
+}
+function Start-Scare {
+    if($script:scareActive -or !$form.Visible -or !$form.Enabled){return}
+    $script:scareActive=$true
+    try {
+        foreach($display in [Windows.Forms.Screen]::AllScreens){
+            $overlay=New-Object Windows.Forms.Form
+            $script:overlays+= $overlay
+            $overlay.FormBorderStyle='None'
+            $overlay.ShowInTaskbar=$false
+            $overlay.StartPosition='Manual'
+            $overlay.AutoScaleMode='None'
+            $overlay.Bounds=$display.Bounds
+            $overlay.BackColor=[Drawing.Color]::Black
+            $overlay.BackgroundImage=$scareImage
+            $overlay.BackgroundImageLayout='Stretch'
+            $overlay.TopMost=$true
+            $overlay.KeyPreview=$true
+            $overlay.Add_KeyDown({param($sender,$e) if($e.KeyCode -eq 'Escape'){$e.SuppressKeyPress=$true;Stop-Scare}})
+            $overlay.Add_Click({Stop-Scare})
+            $overlay.Add_FormClosed({if($script:scareActive){Stop-Scare}})
+            $overlay.Show()
+        }
+        $scareEnd.Start()
+        if($script:scareSound){$script:scareSound.Play()}
+    } catch {Stop-Scare}
+}
+$scareClock.Add_Tick({if($script:scareRandom.Next(50000) -eq 0){Start-Scare}})
+$scareEnd.Add_Tick({Stop-Scare})
+
+$form.Add_Shown({
+    if(!$SelfTest){
+        try{
+            Add-Type -AssemblyName PresentationCore
+            $script:scareSound=New-Object System.Windows.Media.MediaPlayer
+            $script:scareSound.Volume=0.25
+            $script:scareSound.Open([uri](Join-Path $PSScriptRoot 'scare.mp3'))
+        }catch{$script:scareSound=$null}
+        $scareClock.Start()
+    }
+})
+$form.Add_FormClosed({
+    $scareClock.Stop()
+    Stop-Scare
+    if($script:scareSound){$script:scareSound.Close()}
+    $scareImage.Dispose()
+    $scareEnd.Dispose()
+    $scareClock.Dispose()
+})
+
 $form.KeyPreview = $true
 $form.Add_KeyDown({
     param($sender,$eventArgs)
+    if($script:scareActive -and $eventArgs.KeyCode -eq 'Escape'){$eventArgs.SuppressKeyPress=$true;Stop-Scare;return}
     if ($modsPanel.Visible -and $eventArgs.Control -and $eventArgs.KeyCode -eq 'F') {
         $eventArgs.SuppressKeyPress = $true
         [void]$search.Focus()

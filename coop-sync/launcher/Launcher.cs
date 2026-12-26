@@ -4,7 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyVersion("0.9.0.0")]
+[assembly: AssemblyVersion("0.9.1.0")]
 [assembly: AssemblyTitle("GTA Co-op Launcher")]
 internal static class Launcher {
     [STAThread]
@@ -12,12 +12,12 @@ internal static class Launcher {
         if (args.Length == 0 && Updates.Check()) return 0;
         string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                                   "GTACoopLauncher", Guid.NewGuid().ToString("N"));
-        string[] files = {"LauncherUI.ps1", "CoopLauncher.ps1", "Diagnostics.ps1"};
+        string[] files = {"LauncherUI.ps1", "CoopLauncher.ps1", "Diagnostics.ps1","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.WinForms.dll","WebView2Loader.dll","HeroVideo.dll","index.html","LICENSE.txt","NOTICE.txt"};
         try {
-            Directory.CreateDirectory(dir);
+            Directory.CreateDirectory(Path.Combine(dir,"banner"));
             foreach (string name in files) {
                 using (Stream input = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
-                using (Stream output = File.Open(Path.Combine(dir,name),FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                using (Stream output = File.Open(Path.Combine(dir,name=="index.html"?"banner":"",name),FileMode.CreateNew,FileAccess.Write,FileShare.None))
                     input.CopyTo(output);
             }
             string game = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
@@ -38,8 +38,8 @@ internal static class Launcher {
             return 1;
         } finally {
             try {
-                foreach (string name in files) File.Delete(Path.Combine(dir,name));
-                Directory.Delete(dir,false);
+                foreach (string name in files) File.Delete(Path.Combine(dir,name=="index.html"?"banner":"",name));
+                Directory.Delete(Path.Combine(dir,"banner"),false); Directory.Delete(dir,false);
             } catch (IOException) {} catch (UnauthorizedAccessException) {}
         }
     }

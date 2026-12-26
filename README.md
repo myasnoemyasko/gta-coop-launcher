@@ -1,5 +1,9 @@
 # GTA Co-op Launcher
 
+**Предварительная версия 0.9.1 для Windows x64** · [Скачать EXE](https://github.com/myasnoemyasko/gta-coop-launcher/raw/refs/heads/preview/video-tabs-50-50/GTA-Coop-Launcher.exe)
+
+В этой ветке кнопка «Обзор…» с равной вероятностью открывает либо выбор папки, либо видео YouTube в браузере. Путь также можно ввести вручную. Для видеобаннера нужен WebView2. Автообновление этой версии пока не опубликовано. Ниже описана стабильная сборка.
+
 Проект [myasnoemyasko/gta-coop-launcher](https://github.com/myasnoemyasko/gta-coop-launcher) содержит лаунчер для GTA San Andreas, доработки CoopHub, CoopChaos и CoopSave и файлы MoonLoader. Для игры нужна установленная GTA San Andreas с [SA:COOP](https://github.com/Karimov-Akbar/sa-coop).
 
 **[Скачать лаунчер и архивы модов](https://github.com/myasnoemyasko/gta-coop-launcher/releases/tag/base-2026.12.21)** · Версия 2026.12.26.1 · 925 управляемых файлов

@@ -117,7 +117,7 @@ $fontTitle = New-Object Drawing.Font('Segoe UI Semibold', 15)
 $fontLog   = New-Object Drawing.Font('Consolas', 9)
 
 $form = New-Object Windows.Forms.Form
-$form.Text = 'GTA Co-op Launcher 0.9.0'
+$form.Text = 'GTA Co-op Launcher 0.9.1'
 $form.ClientSize = New-Object Drawing.Size(860, 620)
 $form.MinimumSize = New-Object Drawing.Size(810, 596)
 $form.StartPosition = 'CenterScreen'
@@ -133,6 +133,13 @@ $title.ForeColor = $colAccent
 $title.AutoSize = $true
 $title.Location = New-Object Drawing.Point(19, 16)
 $form.Controls.Add($title)
+$motto=New-Object Windows.Forms.Label
+$motto.Text='зАТО нє пєшком'
+$motto.Font=New-Object Drawing.Font('Segoe UI Semibold',11)
+$motto.ForeColor=$colText
+$motto.AutoSize=$true
+$motto.Location=New-Object Drawing.Point(($title.Right+12),20)
+$form.Controls.Add($motto)
 
 
 $lblDir = New-Object Windows.Forms.Label
@@ -395,9 +402,30 @@ $form.Add_KeyDown({
     }
 })
 
-$homeTab = New-DarkButton 'Запуск' 524 17 112 'Top, Right'
-$modsTab = New-DarkButton 'Менеджер модов' 644 17 192 'Top, Right'
-$homeTab.ForeColor = $colAccent
+$homeTab = New-DarkButton 'Запуск' 524 17 132 'Top, Right'
+$modsTab = New-DarkButton 'Менеджер модов' 656 17 180 'Top, Right'
+foreach($tab in @($homeTab,$modsTab)){
+    $tab.FlatAppearance.BorderSize=0
+    $tab.Cursor=[Windows.Forms.Cursors]::Hand
+    $tab.Font=New-Object Drawing.Font('Segoe UI Semibold',10)
+    $tab.Add_Paint({
+        param($s,$e)
+        if($s.Tag -eq 'current'){
+            $e.Graphics.FillRectangle([Drawing.Brushes]::Orange,0,($s.Height-3),$s.Width,3)
+        }
+    })
+}
+function Select-PageStyle($selected,$other){
+    $selected.Tag='current'
+    $selected.BackColor=[Drawing.Color]::FromArgb(41,51,71)
+    $selected.ForeColor=$colAccent
+    $other.Tag=''
+    $other.BackColor=$form.BackColor
+    $other.ForeColor=$colDim
+    $selected.Invalidate()
+    $other.Invalidate()
+}
+Select-PageStyle $homeTab $modsTab
 $modsPanel = New-Object Windows.Forms.Panel
 $modsPanel.Location = New-Object Drawing.Point(0,70)
 $modsPanel.Size = New-Object Drawing.Size(860,518)
@@ -557,7 +585,7 @@ $modsTab.Add_Click({
     $offOnly.Checked = $false
     $modsPanel.Visible = $true
     $homeTab.ForeColor = $colText
-    $modsTab.ForeColor = $colAccent
+    Select-PageStyle $modsTab $homeTab
     foreach ($b in $mainControls) { $b.Visible = $false }
     $chkLocal.Visible = $false
     Load-ModList
@@ -570,7 +598,7 @@ $homeTab.Add_Click({
     foreach ($b in $mainControls) { $b.Visible = $true }
     $chkLocal.Visible = [bool]$script:ProjectRoot
     $homeTab.ForeColor = $colAccent
-    $modsTab.ForeColor = $colText
+    Select-PageStyle $homeTab $modsTab
     Update-Buttons
     Show-BuildInfo
 })
@@ -859,7 +887,14 @@ function New-GameFolderDialog {
     return $dlg
 }
 
+$script:videoRoll=New-Object Random
 $btnBrowse.Add_Click({
+    $openClip=($script:videoRoll.Next(2) -eq 1)
+    if($openClip){
+        try { Start-Process 'https://www.youtube.com/watch?v=ypPcjw4pKBc' -ErrorAction Stop }
+        catch { Set-Status 'Не удалось открыть видео в браузере.' $colDim }
+        return
+    }
     $dlg = New-GameFolderDialog $txtDir.Text.Trim()
     try {
         if ($dlg.ShowDialog($form) -eq [Windows.Forms.DialogResult]::OK) {
@@ -931,6 +966,20 @@ function Receive-BuildInfo {
 }
 $versionTimer.Add_Tick({ Receive-BuildInfo })
 $form.Add_Shown({
+    if(!$SelfTest){
+        $script:video=$null
+        try {
+            foreach($assembly in 'Microsoft.Web.WebView2.Core','Microsoft.Web.WebView2.WinForms','HeroVideo'){
+                [void][Reflection.Assembly]::LoadFrom((Join-Path $PSScriptRoot "$assembly.dll"))
+            }
+            $script:video=New-Object HeroVideo
+            $video.SetBounds(0,0,($hero.Width),$hero.Height)
+            $video.Anchor='Left,Right,Top,Bottom'
+            $hero.Controls.Add($video)
+            $video.BringToFront()
+            $video.StartVideo($buildLine,$btnPlay)
+        } catch { if($script:video){$script:video.Dispose()} }
+    }
     if ($btnPlay.Enabled) { [void]$btnPlay.Focus() }
     Show-BuildInfo
     if ($SelfTest) { return }

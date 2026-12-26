@@ -19,7 +19,7 @@ try {
     Copy-Item 'runtimes\win-x64\native\WebView2Loader.dll' .
     & $csc /nologo /target:library /r:Microsoft.Web.WebView2.Core.dll /r:Microsoft.Web.WebView2.WinForms.dll /out:HeroVideo.dll "$src\HeroVideo.cs"
     if($LASTEXITCODE){throw 'WebView2 build failed'}
-    $files=@('LauncherUI.ps1','CoopLauncher.ps1','Diagnostics.ps1','ReleaseKey.xml','index.html')
+    $files=@('LauncherUI.ps1','CoopLauncher.ps1','Diagnostics.ps1','ReleaseKey.xml','index.html','scare.png','scare.mp3')
     foreach($name in $files){Copy-Item "$src\$name" .}
     $files+=@('WebView2Loader.dll','HeroVideo.dll','LICENSE.txt','NOTICE.txt')+$refs
     $res=$files|ForEach-Object {"/resource:$_,$_"}

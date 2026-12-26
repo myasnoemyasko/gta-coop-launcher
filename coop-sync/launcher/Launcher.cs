@@ -12,7 +12,7 @@ internal static class Launcher {
         if (args.Length == 0 && Updates.Check()) return 0;
         string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                                   "GTACoopLauncher", Guid.NewGuid().ToString("N"));
-        string[] files = {"LauncherUI.ps1", "CoopLauncher.ps1", "Diagnostics.ps1","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.WinForms.dll","WebView2Loader.dll","HeroVideo.dll","index.html","LICENSE.txt","NOTICE.txt"};
+        string[] files = {"LauncherUI.ps1", "CoopLauncher.ps1", "Diagnostics.ps1","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.WinForms.dll","WebView2Loader.dll","HeroVideo.dll","index.html","LICENSE.txt","NOTICE.txt","scare.png","scare.mp3"};
         try {
             Directory.CreateDirectory(Path.Combine(dir,"banner"));
             foreach (string name in files) {

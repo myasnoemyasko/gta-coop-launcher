@@ -115,7 +115,7 @@ coop-sync/
 Проверка лаунчера без сети и без настоящей игры:
 `powershell -NoProfile -ExecutionPolicy Bypass -File coop-sync\tools\Test-Launcher.ps1`
 
-## Состав `mod/` (версия 2026.12.27.3)
+## Состав `mod/` (версия 2026.12.27.4)
 
 Teleport All Peds To You размещает прохожих со случайным смещением по X и Y от −5 до +5 м и по Z от 0 до +5 м. В общем режиме перемещением управляет хост.
 
@@ -125,7 +125,7 @@ Teleport All Peds To You размещает прохожих со случайн
 
 Проверка `powershell.exe -NoProfile -ExecutionPolicy Bypass -File coop-sync/tools/Test-PickupGuard.ps1` использует LuaJIT x86 из сборки и тестовую таблицу в памяти. В сетевой игре отдельно проверьте смерть хоста и гостя, возрождение и подбор выпавшего оружия. Источник повреждения указателя пока неизвестен. Скрипт не успеет исправить значение, если игра запишет и использует его между двумя вызовами скрипта.
 
-Взято из рабочей папки игры (SA:COOP 0.3.6, протокол 68):
+Взято из рабочей папки игры (SA:COOP 0.3.6.1):
 
 - CoopHub: `moonloader/CoopHub.lua`, `moonloader/lib/CoopHub/{Chaos,SavePoint,Waypoint}.lua`,
   `moonloader/lib/coopChaos.dll`, `moonloader/lib/coopSave.dll`, `CoopHub-UA.txt`;

@@ -1,7 +1,7 @@
 {
   "coop.asi": {
-    "label": "SA:COOP 0.3.6 (протокол 68), официальный релиз",
-    "sha256": "97d927b9adf990ee9027b11364a90a06b06000411aa5019a5d4305c7bbc355ea"
+    "label": "SA:COOP 0.3.6.1, официальный релиз",
+    "sha256": "bfd81449c0833a3ac183d1d3398bda44206a422cd7c553e9ea70627afef5143e"
   },
   "vorbisFile.dll": {
     "label": "ASI Loader",

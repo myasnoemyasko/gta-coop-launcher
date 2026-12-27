@@ -37,7 +37,7 @@ local lengths={
  [558]=60,[601]=90,[602]=10,[607]=60,[608]=60,[610]=60,[611]=60,
  [612]=60,[613]=120,[614]=90,
  [615]=30,[616]=30,[617]=30,[618]=10,[619]=60,[620]=10,[621]=60,[622]=30,[623]=5,[624]=30,[625]=30,[626]=30,[627]=30,[628]=30,[629]=30,[630]=30,[631]=60,[632]=30,[633]=30,[634]=30,[635]=60,[636]=60,[637]=60,[638]=30,[639]=30,[640]=60,[641]=30,[642]=30,[643]=30,[644]=30,[645]=60,[646]=120,[647]=240,[648]=120,[649]=30,
- [650]=60,[651]=30,[652]=60,[653]=60,[654]=60,[655]=30,[656]=60,[657]=30,[658]=30,[659]=30,[660]=120,[661]=120,[662]=60,
+ [726]=60,[725]=60,[726]=60,[727]=30,[732]=60,[733]=60,[735]=30,[736]=30,[737]=10,[738]=240,[739]=30,[741]=20,[742]=60,[743]=15,[744]=30,[752]=2,[745]=120,[753]=60,[757]=60,[758]=60,[759]=30,[760]=30,[720]=30,[721]=30,[722]=60,[723]=30,[650]=60,[651]=30,[652]=60,[653]=60,[654]=60,[655]=30,[656]=60,[657]=30,[658]=30,[659]=30,[660]=120,[661]=120,[662]=60,
  [663]=30,[664]=30,[665]=60,[666]=60,[667]=60,[668]=30,[669]=30,[670]=120,[671]=60,[672]=30,[673]=30,
  [674]=120,[675]=60,[676]=45,[677]=30,[678]=20,[679]=30,[680]=30,[681]=30,[682]=90,[683]=5,[684]=15,
  [685]=60,[686]=30,[687]=15,[688]=15,[689]=60,[690]=60,[691]=120,[692]=30,[693]=30,[694]=120,[695]=30,[696]=60,[697]=60,
@@ -95,6 +95,13 @@ group(1,[[
 665. Vehicular Bullets
 666. Heavy Weapon Recoil
 667. Shoot Through Everything
+745. Aim Punch
+752. Ignite Player
+753. Infinite Weapon Range
+757. No Range?
+758- No Shooting Allowed
+759- One Hit KO
+761! Switch to Most Inconvenient Weapon
 627! Weapons Pack 1
 628! Weapons Pack 2
 629! Weapons Pack 3
@@ -161,6 +168,31 @@ group(2,[[
 660. Taxi Bug (Taxis Everywhere)
 661. Hydraulics
 662. Big Rigs Handling
+720. 1% chance of engine damage
+721. 1% chance of Explode Car
+722. Balloon Pedals
+723. Big Car Parts
+724! Burst All Cars' Tyres
+725. C H O N K Y Cars
+726. Car Godmode? :tf:
+727. Car Wallhack
+728* Delete All Cars
+729* Delete Car
+730! Explode Random Car
+731! Fuck Up Car
+732. Global Vehicle OHKO
+733. Greasy Tires
+734! Ignite Car
+735. Need for Speed
+736. No Traffic
+737- Non-Solid Car
+738. Phantom Traffic
+739. Random Tire Popping
+740! Spawn Sweet's Car
+741. Tesla Mode
+742. Vehicle OHKO
+743. Wheels go brr
+744. Remove One Tire
 ]])
 group(3,[[
 34. Earthquake
@@ -207,6 +239,16 @@ group(3,[[
 671. It's Raining Men
 672. Everyone Ignores Player
 673! Spawn Companion Sweet
+746* Explode All Peds
+747! Give All Peds Fire Extinguishers
+748! Give All Peds Miniguns
+749! Give Everyone M4s
+750! Give Everyone Random Weapons
+751! Give Everyone Snipers
+754! Kill All Cops
+755! Kill All Nearby Peds
+756! Kill Random Ped
+760. Ped Wallhack
 ]])
 group(4,[[
 601. Color Shifter
@@ -387,7 +429,7 @@ local function persist(h)
 end
 local recent=history("rotation")
 local guard={}
-for _,id in ipairs{34,39,67,105,106,165,168,228,229,240,243,244,245,252,262,343,358,359,422,426,444,491,615,616,626,649,674,675,676,677,678,679,680,681,683,684}do guard[id]=true end
+for _,id in ipairs{737,34,39,67,105,106,165,168,228,229,240,243,244,245,252,262,343,358,359,422,426,444,491,615,616,626,649,674,675,676,677,678,679,680,681,683,684}do guard[id]=true end
 local personal=get("PersonalChaos",0,0,1)==1
 local peers,helloAt,helloState={},0,nil
 local personalList,personalAllowed={},{}
@@ -400,7 +442,7 @@ local function allDriving(driving)
  for _,peer in pairs(peers)do if not peer.ready or not peer.driving then return false end end
  return true
 end
-for _,id in ipairs{651,653,656,657,658,661,662,616,618,619,622,113,367,80,81,82,101,105,114,144,164,227,252,349,358,359,475}do ownCar[id]=true end
+for _,id in ipairs{726,729,731,734,735,737,739,741,742,743,744,720,721,722,723,651,653,656,657,658,661,662,616,618,619,622,113,367,80,81,82,101,105,114,144,164,227,252,349,358,359,475}do ownCar[id]=true end
 for _,e in ipairs(list)do
  local cat,id=e[1],e[5]
  if ownCar[id] or cat==5 and ({[132]=1,[133]=1,[171]=1,[179]=1,[225]=1,[226]=1,[269]=1,[306]=1,[354]=1,[371]=1,[372]=1,[389]=1})[id] then needsDriver[id]=true end
@@ -429,7 +471,7 @@ local function add(id,t,sharedSeed)
  if #active>=24 or find(id) then return end
  remember(id)
  seq=seq%65534+1
- local sec=(id==544 or id==545) and 5 or id==9 and 2.5 or defs[id][4] and 2 or (duration==0 and defs[id][6] or duration)
+ local sec=id==752 and 2 or (id==544 or id==545) and 5 or id==9 and 2.5 or defs[id][4] and 2 or (duration==0 and defs[id][6] or duration)
  active[#active+1]={id=id,n=seq,seed=sharedSeed or math.random(1,65535),untilAt=t+sec,len=sec,fresh=true}
 end
 local riding,localDriver=false,false
@@ -735,7 +777,7 @@ local function step(t,role,ready,driving,msg,owner,reports,seat)
  local protected=find(150) or find(477) or find(151)
  if not protected then for _,ev in ipairs(active)do if guard[ev.id] then protected=true;break end end end
  local function dispatch(v,fresh,age)
-    if v.id==71 and protected then return end
+    if (v.id==71 or v.id==752 or v.id==758 or v.id==759) and protected then return end
     if role==0 and (v.id==5 or v.id==9) then
        if v.id==5 or fresh then kernel.Sleep(v.id==5 and 100 or 2500) end
        return

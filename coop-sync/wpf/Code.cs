@@ -45,7 +45,7 @@ class Entry
 }
 public partial class Main : Window
 {
-    readonly bool jokes = Environment.GetCommandLineArgs().Contains("--jokes"); bool busy;
+    bool jokes; bool busy;
     WebView2CompositionControl video;
     string pref = Path.Combine(home, "game.txt");
     Sync sync;
@@ -65,8 +65,15 @@ public partial class Main : Window
                 {
                     using var s = Resource(n); using var d = File.Create(asset(n == "index.html" ? "hero/index.html" : n)); s.CopyTo(d);
                 }
+                var choice = asset("scare-choice.txt");
+                if (!File.Exists(choice))
+                {
+                    var allow = MessageBox.Show(this, "Дозволити раптовий скрімер зі звуком поверх усіх вікон, навіть коли лаунчер згорнутий? Шанс 1/500 щосекунди. Закрити можна клавішею Esc або кліком.", "GTA Co-op", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+                    File.WriteAllText(choice, allow == MessageBoxResult.Yes ? "yes" : "no");
+                }
+                jokes = File.ReadAllText(choice).Trim() == "yes";
                 var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-                timer.Tick += (_, _) => { if (jokes && Random.Shared.Next(500) == 0) Scare(); }; timer.Start();
+                timer.Tick += (_, _) => { if (jokes && Application.Current.Windows.Count == 1 && Random.Shared.Next(500) == 0) Scare(); }; timer.Start();
                 _ = Updates(false);
                 video = new() { IsHitTestVisible = false, Focusable = false }; var layer = new Grid { Opacity = 0 }; layer.Children.Add(video); hero.Children.Add(layer);
                 await video.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, asset("web-audio"), new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required")));
@@ -127,7 +134,7 @@ public partial class Main : Window
     });
     void Browse(object o, RoutedEventArgs e)
     {
-        if (jokes && Random.Shared.Next(2) == 1) { Process.Start(new ProcessStartInfo("https://www.youtube.com/watch?v=ypPcjw4pKBc") { UseShellExecute = true }); return; }
+        if (Random.Shared.Next(2) == 1) { Process.Start(new ProcessStartInfo("https://www.youtube.com/watch?v=ypPcjw4pKBc") { UseShellExecute = true }); return; }
         var d = new Microsoft.Win32.OpenFolderDialog(); if (d.ShowDialog() == true) folder.Text = d.FolderName;
     }
     void Play(object o, RoutedEventArgs e) => Work(() => { Idle(); var p = Root(); Process.Start(new ProcessStartInfo(Path.Combine(p, "gta-sa.exe")) { WorkingDirectory = p }); WindowState = WindowState.Minimized; return Task.CompletedTask; });

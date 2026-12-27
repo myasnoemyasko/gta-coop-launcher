@@ -171,10 +171,7 @@ public partial class Main : Window
         {
             using var z = ZipFile.Open(d.FileName, ZipArchiveMode.Create);
             using (var t = new StreamWriter(z.CreateEntry("launcher.txt").Open())) t.Write(log.Text);
-            foreach (var k in new[] { "moonloader/moonloader.log", "modloader/modloader.log", "cleo.log", "crashinfo.txt", "CrashInfo.log", "gta_sa.exe.log" })
-            {
-                var p = s.Safe(k, true); if (File.Exists(p)) z.CreateEntryFromFile(p, k);
-            }
+            Diagnostics.AddLogs(s, z, Log);
             Log("ZIP збережено локально. Перед передачею перевір вміст журналів.");
         }
         return Task.CompletedTask;

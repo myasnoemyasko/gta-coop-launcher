@@ -15,11 +15,13 @@ function proxy.cast(t,x)
  if t=="void*" and x==0x400000 then return image end
  return ffi.cast(t,x)
 end
-local hits,skips=0,0
+local hits,skips,removals,updates=0,0,0,0
 local env=setmetatable({
  script_name=function()end,
  require=function(name) assert(name=="ffi");return proxy end,
  print=function(s)
+  if s=="[CrashFixes] pickup removal: unsupported" then removals=removals+1;return end
+  if s=="[CrashFixes] pickup update: unsupported" then updates=updates+1;return end
   if s:find("fire crew:",1,true) then return end; if s:find("inactive") then skips=skips+1 else hits=hits+1 end
  end,
  wait=coroutine.yield
@@ -56,5 +58,5 @@ local thread=run()
 assert(ffi.string(expected,621*32)==ffi.string(slots,621*32))
 slots[592*8+1]=1
 for i=1,200 do assert(coroutine.resume(thread)) end
-assert(slots[592*8+1]==0 and hits==1)
+assert(slots[592*8+1]==0 and hits==1 and removals==2 and updates==1)
 assert(ffi.C.GetModuleHandleA(nil)~=nil and ffi.C.GetModuleHandleA('missing-coop-test.asi')==nil)

@@ -49,6 +49,72 @@ end
 -- GTA SA 1.0 US: CPickups::Update passed m_pObject == 1 to CWorld::Remove.
 -- Do not dereference that value or delete the pickup. A null object is the
 -- normal state outside streaming range; the engine can recreate it in range.
+-- CPickup::Remove can run between scans. Check the sentinel both before
+-- CWorld::Remove and after it reloads the object for virtual deletion.
+local function pickup(ffi,image,update)
+ local a=0x4556EC
+ local old=bytes("85C0 741D 50 E88ADB1000 8B4E04 83C404 85C9 7406 8B01 6A01 FF10")
+ local new=bytes("83F801 7615 50 E889DB1000 59 8B4E04 83F901 7606 8B01 6A01 FF10")
+ if update then
+  a=0x458E85
+  old=bytes("85C0 741B 50 E8F1A31000 8B0E 83C404 85C9 7406 8B01 6A01 FF10")
+  new=bytes("83F801 7614 50 E8F0A31000 59 8B0E 83F901 7606 8B01 6A01 FF10")
+ end
+ local p=image+(a-0x400000)
+ if update then
+  if #old~=#new or ffi.string(p-11,11)~=bytes("8B0622CB85C0884E19741F")
+     or ffi.string(p+#old,6)~=bytes("C70600000000") then return "unsupported" end
+ else
+ if #old~=#new or ffi.string(p-6,6)~=bytes("8B4604 83C408")
+    or ffi.string(p+#old,7)~=bytes("C74604 00000000") then return "unsupported" end
+ end
+ if ffi.string(p,#new)==new then return "already active" end
+ if ffi.string(p,#old)~=old then return "different code" end
+ require("memory").copy(a,tonumber(ffi.cast("uintptr_t",ffi.cast("const char*",new))),#new,true)
+ return ffi.string(p,#new)==new and "active" or "write failed"
+end
+
+-- Suppress only DrawAreaName during a restart or a damaged scale instruction.
+-- Leave the widescreen plugin's width operand at 58AE4C intact.
+local restore
+local function area(ffi,image)
+ local gate=image+0x18D540
+ local tail=bytes("05 E809D5FFFF A0C0ACBA00")
+ local function owned()
+  return ffi.string(gate-7,7)==bytes("A0F8A3BA00 84C0") and ffi.string(gate+1,#tail)==tail
+ end
+ if gate[0]~=0x75 or not owned() then return end
+ local mem=require("memory")
+ local paused=false
+ local function pause(on)
+  if paused==on or gate[0]~=(paused and 0xEB or 0x75) or not owned() then return end
+  local b=on and "\235" or "\117"
+  mem.copy(0x58D540,tonumber(ffi.cast("uintptr_t",ffi.cast("const char*",b))),1,true)
+  paused=gate[0]==0xEB
+ end
+ restore=function() pause(false) end
+ local timer=ffi.cast("const uint32_t*",image+0x77CB84)
+ local player=ffi.cast("const uint32_t*",image+0x76F5F0)
+ local last,ped,start,wall,reported
+ local stock=bytes("D80D0C958500")
+ local left,right=bytes("D944241CD80D"),bytes("D86C241C")
+ return function(t)
+  local now=timer[0]
+  if not last or now<last or now-last>1000 or player[0]~=ped or t-wall>=120 then start=t end
+  last,ped,wall=now,player[0],t
+  local bad=ffi.string(image+0x18AE50,6)~=stock
+    and ffi.string(image+0x18AE46,6)==left and ffi.string(image+0x18AE56,4)==right
+  if bad and not reported then
+   reported=true
+   print("[CrashFixes] area scale changed, skipping zone label "..(ffi.string(image+0x18AE50,6):gsub(".",function(c)return ("%02X"):format(c:byte())end)))
+  end
+  pause(bad or (t-start)%4294967296<1500)
+ end
+end
+function onScriptTerminate(s)
+ if restore and s==thisScript() then restore() end
+end
+
 local function bind(ffi)
  if ffi.os~="Windows" or ffi.arch~="x86" then return end
  ffi.cdef[[void* __stdcall GetModuleHandleA(const char* name);]]
@@ -59,13 +125,21 @@ local function bind(ffi)
  local image=ffi.cast("const uint8_t*",base)
  local _,status=pcall(fire,ffi,image)
  print("[CrashFixes] fire crew: "..tostring(status).." / "..exe)
+ local _,removal=pcall(pickup,ffi,image)
+ print("[CrashFixes] pickup removal: "..tostring(removal))
  -- Check count, stride, object field address and removal call. Skip relocated pools.
  if ffi.string(image+0x58DF7,6)~="\x69\xC9\x6C\x02\x00\x00"
     or ffi.string(image+0x58E27,9)~="\xC1\xE6\x05\x81\xC6\xC4\x88\x97\x00"
-    or ffi.string(image+0x58E89,6)~="\x50\xE8\xF1\xA3\x10\x00" then return end
+    or (ffi.string(image+0x58E89,6)~=bytes("50E8F1A31000") and
+        ffi.string(image+0x58E85,11)~=bytes("83F801761450E8F0A31000")) then return end
+ local _,update=pcall(pickup,ffi,image,true)
+ print("[CrashFixes] pickup update: "..tostring(update))
  local slots=ffi.cast("uint32_t*",image+0x5788C0)
+ ffi.cdef[[unsigned long __stdcall GetTickCount(void);]]
+ local hud=area(ffi,image)
  local reported=false
  return function()
+  if hud then hud(ffi.C.GetTickCount()) end
   for i=0,619 do
    local k=i*8
    if slots[k+1]==1 and slots[k+7]%256~=0 then
@@ -92,3 +166,5 @@ function main()
   wait(0)
  end
 end
+
+

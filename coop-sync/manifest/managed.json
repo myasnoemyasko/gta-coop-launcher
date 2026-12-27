@@ -1,7 +1,7 @@
 {
     "schema":  1,
     "name":  "gta-coop-launcher",
-    "version":  "2026.12.27.2",
+    "version":  "2026.12.27.3",
     "requires":  {
                      "coop.asi":  {
                                       "label":  "SA:COOP 0.3.6 (протокол 68), официальный релиз",
@@ -184,8 +184,8 @@
                   },
                   {
                       "path":  "moonloader/CrashFixes.lua",
-                      "size":  3248,
-                      "sha256":  "18ee9afcf5758f269f7cc4405a93feaf1ca0ef85b524f8de6ff91e53cf528702"
+                      "size":  4414,
+                      "sha256":  "62ee85c8b4a286531e47e546096be424764cc6bfc95b187f76c8e8ef5dd42a33"
                   },
                   {
                       "path":  "moonloader/lib/CoopHub/Chaos.lua",
@@ -209,8 +209,8 @@
                   },
                   {
                       "path":  "moonloader/lib/coopChaos.dll",
-                      "size":  1228288,
-                      "sha256":  "392a9b38e7f8978108417842f7714166618d90fb9cd61a6b8dc417ff889e8a58"
+                      "size":  1230848,
+                      "sha256":  "550ceea5947e833689b3aa6210aab9ad7e0aa32111b87e1411ea6683d94dec68"
                   },
                   {
                       "path":  "moonloader/lib/coopSave.dll",
@@ -8318,7 +8318,8 @@
                                                          "61159a55ac369205213293f2f918ad3396324217ee2d23e00ec0d9325bd80e8c"
                                                      ],
                   "moonloader/CrashFixes.lua":  [
-                                                    "18ee9afcf5758f269f7cc4405a93feaf1ca0ef85b524f8de6ff91e53cf528702"
+                                                    "18ee9afcf5758f269f7cc4405a93feaf1ca0ef85b524f8de6ff91e53cf528702",
+                                                    "62ee85c8b4a286531e47e546096be424764cc6bfc95b187f76c8e8ef5dd42a33"
                                                 ],
                   "moonloader/lib/bitex.lua":  [
                                                    "f447e48e80522e66cd9f4a038a361cfa19912f4c3ed9cd1d8965c8db1a23f24f"
@@ -8330,7 +8331,8 @@
                                                        "5721c276211bc964f07a5155467b482a56b9c20a0ef4ea21bab50147783a5805",
                                                        "a2eb93f94582c43b03fca67c7ba02b3669a5e4a34627e4a48f77d53aadaf694e",
                                                        "ca7093e5ff0a2224fa901a3f1123d5aab8609e1e8d95c3b6ce56543ff01cc5bf",
-                                                       "392a9b38e7f8978108417842f7714166618d90fb9cd61a6b8dc417ff889e8a58"
+                                                       "392a9b38e7f8978108417842f7714166618d90fb9cd61a6b8dc417ff889e8a58",
+                                                       "550ceea5947e833689b3aa6210aab9ad7e0aa32111b87e1411ea6683d94dec68"
                                                    ],
                   "moonloader/lib/CoopHub/Chaos.lua":  [
                                                            "8b1fe0cefa2d31b2fbfcc1204d106f7d91df779266b15a5dcb60ca08d15ed970",

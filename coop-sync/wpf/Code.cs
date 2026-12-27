@@ -18,7 +18,7 @@ class Entry
             var b = new StringBuilder();
             try
             {
-                var wnd = new Main();
+                var wnd = new Main(); wnd.TestScare();
                 var s = new Sync { root = args[0], log = x => b.AppendLine(x), progress = (_, _) => { } };
                 s.Scan(args[1]).GetAwaiter().GetResult();
                 foreach (var p in new[] { "../evil", "C:/bad", "data/test", "coop.asi", "a.ini", "a\\b" }) { try { s.Safe(p); } catch (IOException) { continue; } throw new Exception(p); }
@@ -45,7 +45,7 @@ class Entry
 }
 public partial class Main : Window
 {
-    bool jokes; bool busy;
+    bool busy;
     WebView2CompositionControl video;
     string pref = Path.Combine(home, "game.txt");
     Sync sync;
@@ -65,15 +65,19 @@ public partial class Main : Window
                 {
                     using var s = Resource(n); using var d = File.Create(asset(n == "index.html" ? "hero/index.html" : n)); s.CopyTo(d);
                 }
-                var choice = asset("scare-choice.txt");
-                if (!File.Exists(choice))
-                {
-                    var allow = MessageBox.Show(this, "Дозволити раптовий скрімер зі звуком поверх усіх вікон, навіть коли лаунчер згорнутий? Шанс 1/500 щосекунди. Закрити можна клавішею Esc або кліком.", "GTA Co-op", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
-                    File.WriteAllText(choice, allow == MessageBoxResult.Yes ? "yes" : "no");
-                }
-                jokes = File.ReadAllText(choice).Trim() == "yes";
                 var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-                timer.Tick += (_, _) => { if (jokes && Application.Current.Windows.Count == 1 && Random.Shared.Next(500) == 0) Scare(); }; timer.Start();
+                timer.Tick += (_, _) => {
+                    if (CanScare(IsActive, WindowState) && Random.Shared.Next(500) == 0) Scare();
+                };
+                hideTimer.Tick += (_, _) => HideScare();
+                Deactivated += (_, _) => HideScare();
+                StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) HideScare(); };
+                Closed += (_, _) => { timer.Stop(); HideScare(); };
+                PreviewKeyDown += (_, e) => {
+                    if (scareLayer.Visibility == Visibility.Visible && e.Key == System.Windows.Input.Key.Escape)
+                    { e.Handled = true; HideScare(); }
+                };
+                timer.Start();
                 _ = Updates(false);
                 video = new() { IsHitTestVisible = false, Focusable = false }; var layer = new Grid { Opacity = 0 }; layer.Children.Add(video); hero.Children.Add(layer);
                 await video.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, asset("web-audio"), new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required")));
@@ -195,11 +199,46 @@ public partial class Main : Window
         }
         catch (Exception ex) { Log("Оновлення лаунчера   " + ex.Message); }
     }
+    readonly System.Windows.Threading.DispatcherTimer hideTimer = new() { Interval = TimeSpan.FromSeconds(5.7) };
+    readonly MediaPlayer scareSound = new();
+    bool CanScare(bool active, WindowState state) =>
+        active && state != WindowState.Minimized && scareLayer.Visibility != Visibility.Visible;
+
     void Scare()
     {
-        var w = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, Topmost = true, ShowInTaskbar = false, Left = SystemParameters.VirtualScreenLeft, Top = SystemParameters.VirtualScreenTop, Width = SystemParameters.VirtualScreenWidth, Height = SystemParameters.VirtualScreenHeight, Content = new Image { Source = new BitmapImage(new Uri(asset("scare.png"))), Stretch = Stretch.Fill } };
-        var sound = new MediaPlayer { Volume = .25 }; sound.Open(new Uri(asset("scare.mp3")));
-        var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5.7) };
-        w.Closed += (_, _) => { sound.Close(); t.Stop(); }; t.Tick += (_, _) => w.Close(); w.MouseDown += (_, _) => w.Close(); w.KeyDown += (_, a) => { if (a.Key == System.Windows.Input.Key.Escape) w.Close(); }; w.Show(); t.Start(); sound.Play();
+        if (!IsVisible || !CanScare(IsActive, WindowState) || !IsEnabled) return;
+        try
+        {
+            scareLayer.Source = new BitmapImage(new Uri(asset("scare.png")));
+            scareLayer.Visibility = Visibility.Visible;
+            hideTimer.Start();
+            scareSound.Volume = .25;
+            scareSound.Open(new Uri(asset("scare.mp3")));
+            scareSound.Play();
+        }
+        catch (Exception) { HideScare(); }
+    }
+    void DismissScare(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        HideScare();
+    }
+    void HideScare()
+    {
+        hideTimer.Stop();
+        scareLayer.Visibility = Visibility.Collapsed;
+        scareSound.Close();
+    }
+    internal void TestScare()
+    {
+        if (CanScare(false, WindowState.Normal) || CanScare(true, WindowState.Minimized)
+            || !CanScare(true, WindowState.Maximized)) throw new Exception("scare gate");
+        scareLayer.Visibility = Visibility.Visible;
+        hideTimer.Start();
+        if (CanScare(true, WindowState.Normal) || scareLayer.Parent != Content) throw new Exception("overlay");
+        HideScare();
+        if (hideTimer.IsEnabled || scareLayer.Visibility != Visibility.Collapsed) throw new Exception("dismiss");
+        Scare();
+        if (scareLayer.Visibility != Visibility.Collapsed) throw new Exception("hidden launcher");
     }
 }

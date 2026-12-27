@@ -20,11 +20,11 @@ local env=setmetatable({
  script_name=function()end,
  require=function(name) assert(name=="ffi");return proxy end,
  print=function(s)
-  if s:find("inactive") then skips=skips+1 else hits=hits+1 end
+  if s:find("fire crew:",1,true) then return end; if s:find("inactive") then skips=skips+1 else hits=hits+1 end
  end,
  wait=coroutine.yield
 },{__index=_G})
-setfenv(assert(loadfile("coop-sync/mod/moonloader/CoopPickupGuard.lua")),env)()
+setfenv(assert(loadfile("coop-sync/mod/moonloader/CrashFixes.lua")),env)()
 local function run()
  local thread=coroutine.create(env.main)
  local ok,err=coroutine.resume(thread)

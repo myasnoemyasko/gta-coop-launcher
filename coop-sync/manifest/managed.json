@@ -1,7 +1,7 @@
 {
     "schema":  1,
     "name":  "gta-coop-launcher",
-    "version":  "2026.12.27.1",
+    "version":  "2026.12.27.2",
     "requires":  {
                      "coop.asi":  {
                                       "label":  "SA:COOP 0.3.6 (протокол 68), официальный релиз",
@@ -183,9 +183,9 @@
                       "sha256":  "350c983c3e200e61eb2d6a2c419199b1e4081a1f04815896c62ebd95432e9ca0"
                   },
                   {
-                      "path":  "moonloader/CoopPickupGuard.lua",
-                      "size":  1567,
-                      "sha256":  "61159a55ac369205213293f2f918ad3396324217ee2d23e00ec0d9325bd80e8c"
+                      "path":  "moonloader/CrashFixes.lua",
+                      "size":  3248,
+                      "sha256":  "18ee9afcf5758f269f7cc4405a93feaf1ca0ef85b524f8de6ff91e53cf528702"
                   },
                   {
                       "path":  "moonloader/lib/CoopHub/Chaos.lua",
@@ -5595,7 +5595,8 @@
                     "modloader/TrueMenu/TrueMenuSA/slides/slide07.txd",
                     "CoopRadius/radius.lua",
                     "CoopRadius/ImGui-License.txt",
-                    "CoopRadius/Lua-License.txt"
+                    "CoopRadius/Lua-License.txt",
+                    "moonloader/CoopPickupGuard.lua"
                 ],
     "known":  {
                   "bass.dll":  [
@@ -8316,6 +8317,9 @@
                   "moonloader/CoopPickupGuard.lua":  [
                                                          "61159a55ac369205213293f2f918ad3396324217ee2d23e00ec0d9325bd80e8c"
                                                      ],
+                  "moonloader/CrashFixes.lua":  [
+                                                    "18ee9afcf5758f269f7cc4405a93feaf1ca0ef85b524f8de6ff91e53cf528702"
+                                                ],
                   "moonloader/lib/bitex.lua":  [
                                                    "f447e48e80522e66cd9f4a038a361cfa19912f4c3ed9cd1d8965c8db1a23f24f"
                                                ],

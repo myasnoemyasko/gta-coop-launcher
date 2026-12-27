@@ -49,3 +49,4 @@ modloader/TrueMenu/TrueMenuSA/slides/slide07.txd
 CoopRadius/radius.lua
 CoopRadius/ImGui-License.txt
 CoopRadius/Lua-License.txt
+moonloader/CoopPickupGuard.lua

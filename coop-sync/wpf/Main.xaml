@@ -1,4 +1,4 @@
-<Window x:Class="Main" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="GTA Co-op   /   0.10.11" Width="960" Height="710" MinWidth="880" MinHeight="650" Background="#0D111B" Foreground="White" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterScreen">
+<Window x:Class="Main" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="GTA Co-op   /   0.10.12" Width="960" Height="710" MinWidth="880" MinHeight="650" Background="#0D111B" Foreground="White" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterScreen">
 <Window.Resources>
 <Style TargetType="Button">
 <Setter Property="Background" Value="#243047"/><Setter Property="Foreground" Value="#EDF2FF"/><Setter Property="Padding" Value="17,10"/><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="Cursor" Value="Hand"/>

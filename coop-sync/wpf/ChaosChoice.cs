@@ -72,17 +72,19 @@ static class ChaosChoice
                 foreach(var e in zip.Entries.OrderBy(e=>e.FullName==Asi?2:e.FullName==Hub?1:0))
                 {
                     if(e.Name=="")continue;
-                    var k=e.FullName;var dest=s.Safe(k,true);
+                    var k=e.FullName;
+                    Stream Source() => k=="moonloader/lib/ZCoop.dll" ? Embedded("ZCoop.dll") : e.Open();
+                    var dest=s.Safe(k,true);
                     if(File.Exists(dest)){
                         if(k.StartsWith("ZMenuAssets/")||k=="ZChaosSA.ini"||k==Asi||k==Hub&&trial)continue;
                         if(k!=Hub){
-                            using var check=e.Open();
+                            using var check=Source();
                             if(Convert.ToHexString(SHA256.HashData(check)).Equals(Sync.Hash(dest),StringComparison.OrdinalIgnoreCase))continue;
-                            if(k!="moonloader/lib/ZCoop.dll" || Sync.Hash(dest) is not ("d66b741283179bb3ef747fe85026b02ad59fda245ab8b95ae866ec5dbe495402" or "b01389d71fbe9df7b3a671e511fdfeaa4fb4e387842985ce765673df9b5cbe0c"))
+                            if(k!="moonloader/lib/ZCoop.dll" || Sync.Hash(dest) is not ("9c69cfcef316517b1ad4122e0d6e82e8b7dd1d2c213a633e87a1cbec01c30da1" or "d66b741283179bb3ef747fe85026b02ad59fda245ab8b95ae866ec5dbe495402" or "b01389d71fbe9df7b3a671e511fdfeaa4fb4e387842985ce765673df9b5cbe0c"))
                                 throw new IOException("Конфлікт файлів — "+k);
                         }
                     }
-                    using var source=e.Open();
+                    using var source=Source();
                     Write(k,source);
                 }
                 if(!Active(s))throw new IOException("Не вдалося перевірити ZChaos.");

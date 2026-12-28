@@ -17,6 +17,22 @@ static DWORD arrived[32];
 static unsigned len;
 static bool online,enabled;
 static DWORD ping;
+// Only id=0 heartbeats use this field. Effect packets retain their options.
+static U progress;
+static U clockSample(){
+ U interval=field<U>(z,0x3a2364);
+ float elapsed=field<float>(z,0x76756c);
+ if(!interval||!(elapsed>0))return 0;
+ return elapsed>=interval?1000000u:U(double(elapsed)*1000000.0/interval);
+}
+static void showClock(){
+ U interval=field<U>(z,0x3a2364);
+ // The ASI also checks this accumulator for local random triggers.
+ // Leave headroom for frame time. Never extrapolate on lost packets.
+ float cap=interval>500?float(interval-500):0.f;
+ float desired=float(double(interval)*progress/1000000.0);
+ field<float>(z,0x76756c)=desired<cap?desired:cap;
+}
 static P items[2048];
 static U counters[2048],ids[2048],count;
 static U key(const char* a){
@@ -101,12 +117,13 @@ static void receive(BYTE from,P r){
  Msg m;memcpy(&m,a,sizeof m);
  if(m.magic!=magic||!m.epoch||m.enabled>1||m.count!=count||!count||
     m.settings>1023||(m.settings&7)>4||(m.id&&n!=sizeof(Msg)))return;
- if(m.epoch!=rxEpoch){seen=len=0;rxEpoch=m.epoch;remoteRevision=0;memset(dirty,0,sizeof dirty);}
+ if(m.epoch!=rxEpoch){progress=0;seen=len=0;rxEpoch=m.epoch;remoteRevision=0;memset(dirty,0,sizeof dirty);}
  if(!m.id&&m.seq<remoteRevision)return;
  last=GetTickCount();online=true;
  if(!m.id){
   enabled=m.enabled;remoteRevision=m.seq;
-  if(!enabled){len=0;return;}
+  if(n==sizeof(Msg)&&m.bits<=1000000)progress=m.bits;
+  if(!enabled){progress=0;len=0;return;}
   haveSettings=true;remoteGlobal=m.settings;
   for(U off=sizeof(Msg);off<n;off+=sizeof(Pair)){
    Pair p;memcpy(&p,a+off,sizeof p);
@@ -175,7 +192,7 @@ extern "C" __declspec(dllexport) int bridgeStep(int ready){
  if(r==1){
   bool on=z[0x767527]!=0;
   if(on)publishPrefs(now,!enabled||ping==now-2000);
-  if(now-ping>=750||enabled!=on){enabled=on;ping=now;send(0);}
+  if(now-ping>=(on?200u:750u)||enabled!=on){enabled=on;ping=now;send(0,on?clockSample():0);}
   for(U i=0;i<count;i++){
    U value=field<U>(items[i],0x44),delta=value-counters[i];counters[i]=value;
    if(on&&ready&&ids[i]&&delta>0&&delta<=8)for(U j=0;j<delta;j++){send(ids[i],options(items[i]));issued++;}
@@ -185,7 +202,7 @@ extern "C" __declspec(dllexport) int bridgeStep(int ready){
  if(r!=2)return 0;
  if(!online||now-last>4000){len=0;restorePrefs();if(following)follow(false);return 20;}
  if(!enabled){len=0;restorePrefs();follow(false);return 21;}
- usePrefs();follow(true);if(z[0x767533])z[0x767533]=0;field<float>(z,0x76756c)=0;
+ usePrefs();follow(true);if(z[0x767533])z[0x767533]=0;showClock();
  // Keep short load gaps, but never replay an old effect after a long restart.
  if(!ready)return 22;
  for(unsigned j=0;j<len;j++){

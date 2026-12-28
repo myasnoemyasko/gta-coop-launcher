@@ -79,6 +79,9 @@ public partial class Main : Window
                 };
                 timer.Start();
                 _ = Updates(false);
+                try { await Task.Run(VideoRuntime.Prepare); }
+                catch(Exception err) { Log("Відеофон недоступний. "+err.Message); return; }
+                if (!IsLoaded) return;
                 video = new() { IsHitTestVisible = false, Focusable = false }; var layer = new Grid { Opacity = 0 }; layer.Children.Add(video); hero.Children.Add(layer);
                 await video.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, asset("web-audio"), new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required")));
                 var web = video.CoreWebView2;

@@ -55,7 +55,7 @@ static class ChaosChoice
                         if(k!=Hub){
                             using var check=e.Open();
                             if(Convert.ToHexString(SHA256.HashData(check)).Equals(Sync.Hash(dest),StringComparison.OrdinalIgnoreCase))continue;
-                            if(k!="moonloader/lib/ZCoop.dll" || Sync.Hash(dest)!="d66b741283179bb3ef747fe85026b02ad59fda245ab8b95ae866ec5dbe495402")
+                            if(k!="moonloader/lib/ZCoop.dll" || Sync.Hash(dest) is not ("d66b741283179bb3ef747fe85026b02ad59fda245ab8b95ae866ec5dbe495402" or "b01389d71fbe9df7b3a671e511fdfeaa4fb4e387842985ce765673df9b5cbe0c"))
                                 throw new IOException("Конфлікт файлів — "+k);
                         }
                     }

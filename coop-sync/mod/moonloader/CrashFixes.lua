@@ -77,7 +77,7 @@ end
 -- Suppress only DrawAreaName during a restart or a damaged scale instruction.
 -- Leave the widescreen plugin's width operand at 58AE4C intact.
 local restore
-local function area(ffi,image)
+local function area(ffi,image,trace)
  local gate=image+0x18D540
  local tail=bytes("05 E809D5FFFF A0C0ACBA00")
  local function owned()
@@ -108,7 +108,11 @@ local function area(ffi,image)
    reported=true
    print("[CrashFixes] area scale changed, skipping zone label "..(ffi.string(image+0x18AE50,6):gsub(".",function(c)return ("%02X"):format(c:byte())end)))
   end
+  local was=paused
   pause(bad or (t-start)%4294967296<1500)
+  if trace and was~=paused then
+   trace("hud",paused and (bad and "scale mismatch" or "restart window") or "resumed")
+  end
  end
 end
 function onScriptTerminate(s)
@@ -136,14 +140,55 @@ local function bind(ffi)
  print("[CrashFixes] pickup update: "..tostring(update))
  local slots=ffi.cast("uint32_t*",image+0x5788C0)
  ffi.cdef[[unsigned long __stdcall GetTickCount(void);]]
- local hud=area(ffi,image)
+ -- MoonLoader timestamps these events. Never follow an object pointer.
+ local clock=ffi.cast("const uint32_t*",image+0x77CB84)
+ local player=ffi.cast("const uint32_t*",image+0x76F5F0)
+ local previous,wall,ped,now,t
+ local frame,clears=0,0
+ local limits={}
+ local function trace(kind,msg)
+  local l=limits[kind]
+  if not l then l={since=t,count=0,lost=0}; limits[kind]=l end
+  if (t-l.since)%4294967296>=5000 then
+   if l.lost>0 then msg=msg.." suppressed="..l.lost end
+   l.since,l.count,l.lost=t,0,0
+  end
+  if l.count>=8 then l.lost=l.lost+1; return end
+  l.count=l.count+1
+  print(("[CrashFixes] trace %s frame=%d game_ms=%d clears=%d %s")
+    :format(kind,frame,now,clears,msg))
+ end
+ local hud=area(ffi,image,trace)
  local reported=false
+ local watched=592*8
+ local lastObject,lastMeta,lastType
+ local function state(x)
+  return x==nil and "unknown" or x==0 and "null" or x==1 and "sentinel" or "present"
+ end
  return function()
-  if hud then hud(ffi.C.GetTickCount()) end
+  frame=frame+1
+  t,now=ffi.C.GetTickCount(),clock[0]
+  local gap=wall and (t-wall)%4294967296 or 0
+  local transition=not previous or now<previous or now-previous>1000 or player[0]~=ped or gap>=120
+  if transition then
+   trace("context",("prev_ms=%s gap_ms=%d player=%s hud_guard=%s"):format(
+    tostring(previous),gap,player[0]==0 and "absent" or player[0]==ped and "same" or "changed",hud and "on" or "off"))
+  end
+  previous,wall,ped=now,t,player[0]
+  if hud then hud(t) end
+  local obj,meta,typ=slots[watched+1],slots[watched+6],slots[watched+7]%256
+  if transition or obj~=lastObject or meta~=lastMeta or typ~=lastType then
+   trace("watch",("slot=592 model=%d type=%d ref=%d object=%s->%s"):format(
+    meta%65536,typ,math.floor(meta/65536),state(lastObject),state(obj)))
+  end
+  lastObject,lastMeta,lastType=obj,meta,typ
   for i=0,619 do
    local k=i*8
    if slots[k+1]==1 and slots[k+7]%256~=0 then
     slots[k+1]=0
+    clears=clears+1
+    trace("clear",("slot=%d model=%d type=%d ref=%d object=1->0"):format(
+     i,slots[k+6]%65536,slots[k+7]%256,math.floor(slots[k+6]/65536)))
     if not reported then
      reported=true
      print(("[CrashFixes] cleared invalid object=1, slot=%d model=%d type=%d")
@@ -166,5 +211,3 @@ function main()
   wait(0)
  end
 end
-
-

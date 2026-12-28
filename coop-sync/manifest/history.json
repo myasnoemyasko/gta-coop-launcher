@@ -2721,7 +2721,8 @@
                   "moonloader/CrashFixes.lua":  [
                                                     "18ee9afcf5758f269f7cc4405a93feaf1ca0ef85b524f8de6ff91e53cf528702",
                                                     "62ee85c8b4a286531e47e546096be424764cc6bfc95b187f76c8e8ef5dd42a33",
-                                                    "566c0661ddcf403e3f5ac8f3e07167225e68f9b003babbd323468c7d2d283306"
+                                                    "566c0661ddcf403e3f5ac8f3e07167225e68f9b003babbd323468c7d2d283306",
+                                                    "2f4b6ccf2bcbe1867405e6fbe1704ee1dca3256dba2ac7566339b926da22292e"
                                                 ],
                   "moonloader/lib/bitex.lua":  [
                                                    "f447e48e80522e66cd9f4a038a361cfa19912f4c3ed9cd1d8965c8db1a23f24f"

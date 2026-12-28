@@ -4,6 +4,29 @@ static class ChaosChoice
     const string ZHub="41b49778b2b7f9df9fed4908eb9c2db0a6f7aaddd22220fcb8738db617bd4adc";
     const string ZAsi="b973596639b53eab4e238fbeFB0f599f9ae2320bb4687d97a6ce15741b3e3243";
     static Stream Embedded(string key) => typeof(ChaosChoice).Assembly.GetManifestResourceStream(key) ?? throw new IOException(key);
+    const string PackageHash="755188f9306f49b62385a57fb32b2df3b79e3e22d1a652a24b0ced74647cf31a";
+    static Stream Package(Sync s)
+    {
+        var dir=Directory.CreateDirectory(Path.Combine(Sync.home,"Cache")).FullName;
+        var file=Path.Combine(dir,"ZChaos-"+PackageHash+".zip");
+        if(!File.Exists(file)||Sync.Hash(file)!=PackageHash){
+            s.log("Завантаження ZChaos з GitHub (134,8 МіБ)…");
+            var tmp=file+"."+Guid.NewGuid().ToString("N")+".tmp";
+            try{
+                using(var input=Sync.http.GetStreamAsync("https://github.com/"+Sync.repo+"/releases/download/launcher-0.10.9/ZChaos.zip").GetAwaiter().GetResult())
+                using(var output=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write))
+                    input.CopyTo(output);
+                if(Sync.Hash(tmp)!=PackageHash)throw new IOException("ZChaos.zip не пройшов перевірку SHA-256. Спробуй ще раз.");
+                File.Move(tmp,file,true);
+            }finally{File.Delete(tmp);}
+        }
+        var data=File.OpenRead(file);
+        try{
+            if(!Convert.ToHexString(SHA256.HashData(data)).Equals(PackageHash,StringComparison.OrdinalIgnoreCase))throw new IOException("Пошкоджений кеш ZChaos.");
+            data.Position=0;
+            return data;
+        }catch{data.Dispose();throw;}
+    }
     public static bool Trial(Sync s)=>Sync.Hash(s.Safe(Hub))==ZHub;
     public static bool Active(Sync s)=>Trial(s)&&File.Exists(s.Safe(Asi));
     public static void Switch(Sync s,bool original)
@@ -40,7 +63,7 @@ static class ChaosChoice
             if(original)
             {
                 if(!File.Exists(s.Safe("bass.dll"))||!File.Exists(s.Safe("coop.asi",true)))throw new IOException("Потрібні bass.dll та SA:COOP 0.3.6.1.");
-                using var data=Embedded("Original.zip");
+                using var data=Package(s); Sync.Idle();
                 using var zip=new ZipArchive(data,ZipArchiveMode.Read);
                 if(!trial){
                     using var current=File.OpenRead(hub);

@@ -118,13 +118,22 @@ public partial class Main : Window
         }
         if (sender == mods) try { ListMods(); } catch (Exception ex) { Log(ex.Message); }
     }
+    void ApplyChaos(object sender, RoutedEventArgs e) => Work(async () =>
+    {
+        var s=Engine();
+        if(chaosChoice.SelectedIndex<0)return;
+        bool original=chaosChoice.SelectedIndex==1;
+        sync=null;conflicts.ItemsSource=null;
+        await Task.Run(()=>ChaosChoice.Switch(s,original));
+        ListMods();
+    });
     void ListMods()
     {
-        plugins.Items.Clear(); var s = Engine();
+        plugins.Items.Clear(); var s = Engine(); bool z=ChaosChoice.Active(s); chaosChoice.SelectedIndex=z?1:0; chaosState.Text=z?"Активний ZChaos • F7":ChaosChoice.Trial(s)||File.Exists(s.Safe(ChaosChoice.Asi))?"Перевір вибір":"Активний CoopChaos";
         foreach (var k in Directory.EnumerateFiles(s.root, "*.asi*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }).Order())
         {
             var rel = Path.GetRelativePath(s.root, k).Replace('\\', '/'); var key = Regex.Replace(rel, @"\.coop-off$", "");
-            if (Optional(key)) plugins.Items.Add(new ListBoxItem { Content = (rel == key ? "●   Увімкнено    " : "○   Вимкнено    ") + key, Tag = rel, Padding = new Thickness(5) });
+            if (!key.Equals(ChaosChoice.Asi,StringComparison.OrdinalIgnoreCase) && Optional(key)) plugins.Items.Add(new ListBoxItem { Content = (rel == key ? "●   Увімкнено    " : "○   Вимкнено    ") + key, Tag = rel, Padding = new Thickness(5) });
         }
     }
     void Toggle(object o, RoutedEventArgs e) => Work(() =>

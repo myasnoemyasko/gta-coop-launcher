@@ -186,24 +186,21 @@ public partial class Main : Window
         return Task.CompletedTask;
     });
     void Upgrade(object o, RoutedEventArgs e) => Work(() => Updates(true));
+    bool updating;
     async Task Updates(bool manual)
     {
+        if (updating) { if(manual) Log("Перевірка вже триває"); return; }
+        updating=true;
         try
         {
-            string url = raw + "main/";
-            var f = (await http.GetStringAsync(url + "launcher-update.txt")).TrimEnd().Split('|');
-            using var rsa = RSA.Create(); using var sr = new StreamReader(Resource("ReleaseKey.xml")); rsa.FromXmlString(sr.ReadToEnd());
-            if (f.Length != 4 || !rsa.VerifyData(Encoding.UTF8.GetBytes(string.Join("|", f.Take(3))), Convert.FromBase64String(f[3]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)) throw new IOException("Підпис не підтверджено");
-            if (Version.Parse(f[0]) <= Assembly.GetExecutingAssembly().GetName().Version) { if (manual) Log("Новішої підписаної версії немає"); return; }
-            if (!manual && busy) return;
-            if (MessageBox.Show("Встановити " + f[0] + " після перевірки підпису?", "GTA Co-op", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-            string exe = Environment.ProcessPath, tmp = exe + Guid.NewGuid() + ".part", bak = exe + "." + DateTime.Now.Ticks + ".old";
-            await new Sync { progress = Progress }.Get(url + "GTA-Coop-Launcher.exe", tmp, "Лаунчер");
-            if (!f[1].Equals(Hash(tmp), StringComparison.OrdinalIgnoreCase)) throw new IOException("SHA-256");
-            File.Move(exe, bak); try { File.Move(tmp, exe); } catch { File.Move(bak, exe); throw; }
-            Log("Оновлено. Перезапусти лаунчер.");
+            using var sr = new StreamReader(Resource("WpfPublic.xml"));
+            string key = sr.ReadToEnd();
+            var result = await Task.Run(() => SelfUpdate.Check(http,repo,Environment.ProcessPath,
+                Assembly.GetExecutingAssembly().GetName().Version,key));
+            if(manual || result!="Лаунчер актуальний") Log(result);
         }
-        catch (Exception ex) { Log("Оновлення лаунчера   " + ex.Message); }
+        catch(Exception ex) { Log("Оновлення лаунчера   "+ex.Message); }
+        finally { updating=false; }
     }
     readonly System.Windows.Threading.DispatcherTimer hideTimer = new() { Interval = TimeSpan.FromSeconds(5.7) };
     readonly MediaPlayer scareSound = new();

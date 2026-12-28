@@ -1,7 +1,7 @@
 {
     "schema":  1,
     "name":  "gta-coop-launcher",
-    "version":  "2026.12.28.2",
+    "version":  "2026.12.28.3",
     "requires":  {
                      "coop.asi":  {
                                       "label":  "SA:COOP 0.3.6.1, официальный релиз",
@@ -214,8 +214,8 @@
                   },
                   {
                       "path":  "moonloader/lib/coopSave.dll",
-                      "size":  1157632,
-                      "sha256":  "e02c600df0634bf781d9cef01a7c917269247616f1390022bde3678a111968bc"
+                      "size":  1161216,
+                      "sha256":  "c2bd9043fbe9842df5edab36a1fa85b847e737ee6fc6263802e696a59acbaf4b"
                   },
                   {
                       "path":  "moonloader/lib/encoding.lua",
@@ -8354,7 +8354,8 @@
                                                       "e38c9dab6419219749f3b45f9e160b60bf81c4baedd956b827259280896c12fb",
                                                       "7c1d97f637651b2d95af167c12301f2b1f6ebe9b60a20a844bbe3c2409615a2e",
                                                       "a159d92495a53f2e7e20c0c4046fb3982e1b50e8e6bed15b00bdf5559d9c2123",
-                                                      "e02c600df0634bf781d9cef01a7c917269247616f1390022bde3678a111968bc"
+                                                      "e02c600df0634bf781d9cef01a7c917269247616f1390022bde3678a111968bc",
+                                                      "c2bd9043fbe9842df5edab36a1fa85b847e737ee6fc6263802e696a59acbaf4b"
                                                   ],
                   "moonloader/lib/encoding.lua":  [
                                                       "57cb02218d46eb1b8b2b14ecde30fc0d1798fad9c69c2138ff9a7bf63d3efe9d"

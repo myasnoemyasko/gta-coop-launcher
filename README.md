@@ -1,27 +1,10 @@
 # GTA Co-op Launcher
 
-**[Скачать GTA-Coop-Launcher.exe для Windows x64](https://github.com/myasnoemyasko/gta-coop-launcher/releases/download/launcher-0.10.7/GTA-Coop-Launcher.exe)** · WPF 0.10.7 · 210,2 МиБ · SA:COOP 0.3.6.1
-
-## Выбор версии хаоса
-
-Если у вас уже установлена сборка с SA:COOP 0.3.6.1, закройте игру и замените старый EXE файлом из [релиза 0.10.7](https://github.com/myasnoemyasko/gta-coop-launcher/releases/tag/launcher-0.10.7). Кнопка «Оновити моди» обновляет файлы игры. Сам лаунчер скачивается вручную.
-
-1. Откройте новый лаунчер, проверьте папку игры и нажмите **«Оновити моди»**.
-2. В **«Менеджер модів» → «Версія хаосу»** выберите один вариант и нажмите **«Застосувати»**. Хост и гости должны выбрать одинаковую версию.
-3. Вернитесь на вкладку **«Запуск»** и запустите игру.
-
-| Вариант | Как пользоваться |
-| --- | --- |
-| **CoopChaos · Lua** | Наша версия. Откройте CoopHub и выберите CoopChaos. |
-| **ZChaos · оригінал (тест)** | [ZChaosSA от Zolika1351](https://github.com/Zolika1351/ChaosModGTASA/releases/tag/v23.09.11.1) с экспериментальной синхронизацией. Когда все подключились, хост включает хаос через **F7**. Гостям включать его отдельно не нужно. Статус и счётчик событий видны в CoopHub → CoopChaos. |
-
-Оба варианта включены в EXE. Для возврата закройте GTA и снова выберите CoopChaos. Настройки ZChaos сохраняются. Для оригинала нужны SA:COOP 0.3.6.1, установленный CoopHub и файл **bass.dll** в папке игры.
-
-Синхронизация ZChaos пока проверена только на тестовых данных. Передаётся выбор эффекта. Случайные цели могут различаться, а уже начавшиеся эффекты не повторяются для подключившихся позже. Если игра вылетит, сохраните **«Діагностика ZIP»** на обоих ПК до следующего запуска.
+**[Скачать GTA-Coop-Launcher.exe для Windows x64](https://github.com/myasnoemyasko/gta-coop-launcher/raw/refs/heads/main/GTA-Coop-Launcher.exe)** · WPF 0.10.6 · 75,5 МиБ · SA:COOP 0.3.6.1
 
 ## Обновление с SA:COOP 0.3.6 до 0.3.6.1
 
-Хост и все гости обновляются до совместной игры. Для выбора версии хаоса скачайте EXE 0.10.7 вручную. Он проверяет версию coop.asi, но не перезаписывает её.
+Хост и все гости обновляются до совместной игры. Для расширенной диагностики скачайте EXE 0.10.6 вручную. Он проверяет версию coop.asi, но не перезаписывает её.
 
 1. Закройте GTA, сервер и лаунчер. [Скачайте обновление для нашей сборки 0.3.6](https://github.com/myasnoemyasko/gta-coop-launcher/raw/refs/heads/main/SA-COOP-0.3.6.1-update.zip) (20,7 МиБ). Распакуйте содержимое в папку игры с заменой. В корне должен оказаться coop.asi. Настройки, сохранения и ретранслятор в архив не входят.
 2. Откройте **GTA-Coop-Launcher.exe** и укажите папку с **gta-sa.exe**. Изменённые файлы [официального релиза](https://github.com/Karimov-Akbar/sa-coop/releases/tag/v0.3.6.1) уже в архиве вместе с совместимыми coopChaos.dll и coopSave.dll. Старые DLL не возвращайте.
@@ -48,21 +31,14 @@
 
 ## Проверка и сборка
 
-EXE без подписи Authenticode. SHA-256 для версии 0.10.7
+EXE без подписи Authenticode. SHA-256 для версии 0.10.6
 
-    D09E26903E6C22E4C7C100133ED44C2418D9CDBE72805B24B233AE8A0018FF93
+    4612D406806C7DF86054397347F3F5F387F152FB3A4E5052059044F882DFA955
 
 [Исходники WPF](coop-sync/wpf) · [Правила проекта](AGENTS.md) · [Документация прежнего лаунчера и сборки модов](coop-sync/README.md)
 
-Для сборки понадобятся .NET SDK 8, LLVM-MinGW с целью i686 и [архив ZChaosSA v23.09.11.1](https://github.com/Zolika1351/ChaosModGTASA/releases/tag/v23.09.11.1). Поместите архив в корень репозитория. Выполните в PowerShell из корня с пустой папкой stage.
+Сборка из корня репозитория с .NET SDK 8
 
-    $stage = "coop-sync/zcoop/stage"
-    New-Item -ItemType Directory -Path "$stage/moonloader/lib" -Force
-    tar -xf ZChaosSA_v23.09.11.1.zip -C $stage ZChaosSA.asi ZChaosSA.ini ZMenuAssets assimp-vc141-mt.dll pugixml.dll zlib1.dll zmods_twitch.dll
-    Copy-Item coop-sync/zcoop/CoopHub.lua "$stage/moonloader/"
-    i686-w64-mingw32-clang++ -shared -static -O2 coop-sync/zcoop/bridge.cpp -o "$stage/moonloader/lib/ZCoop.dll"
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path $stage).Path, (Join-Path $PWD "coop-sync/Original.zip"))
     dotnet publish coop-sync/wpf/app.csproj -c Release
 
-Выходной файл проекта называется CoopPreview.exe. Готовый GTA-Coop-Launcher.exe публикуется в GitHub Releases.
+Выходной файл проекта называется CoopPreview.exe. В основной ветке он опубликован под именем GTA-Coop-Launcher.exe.

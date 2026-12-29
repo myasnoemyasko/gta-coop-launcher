@@ -779,8 +779,8 @@ local function memeAudio(t,run)
   end
  end
 end
-local function updateText(t,run)
- memeAudio(t,run)
+local function updateText(t,run,menu)
+ memeAudio(t,run and not menu)
  tf.mask=0
  if run then
   for _,v in ipairs(active)do
@@ -899,7 +899,8 @@ local function step(t,role,ready,driving,msg,owner,reports,seat)
     if role==1 and t>=sendAt then broadcast(t);sendAt=t+(enabled and .2 or 2)end
  end
  if not enabled or not ready then
-    updateText(t,false)
+    -- Keep only GTA font effects alive in the pause menu. CoopHub uses ImGui.
+    updateText(t,enabled and ffi.cast("unsigned char*",0xBA67A4)[0]~=0,true)
     -- Keep unconsumed events until the player is ready or the event expires.
     return
  end

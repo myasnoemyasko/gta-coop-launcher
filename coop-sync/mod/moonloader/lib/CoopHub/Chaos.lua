@@ -668,8 +668,10 @@ local function unpackState(msg,t)
     local same=old and old.n==n and old.seed==seed
     local deadline=t+ms*.001
     -- Repeated snapshots must not rewind the phase. Allow a genuine timer refill.
-    if same and old.remaining and ms<=old.remaining then deadline=math.min(deadline,old.untilAt) end
-    tmp[#tmp+1]={id=id,n=n,seed=seed,len=len,remaining=ms,untilAt=deadline,fresh=(same and old.fresh) or (not same and ms>0)}
+    local pausable=id==797 or id==805 or id==786
+    local paused=pausable and same and ms==old.remaining
+    if not pausable and same and old.remaining and ms<=old.remaining then deadline=math.min(deadline,old.untilAt) end
+    tmp[#tmp+1]={id=id,n=n,seed=seed,len=len,remaining=ms,paused=paused,untilAt=deadline,fresh=(same and old.fresh) or (not same and ms>0)}
  end
  if run==0 or individual~=personal then resetDelivery() end
  for _,v in ipairs(tmp)do
@@ -713,29 +715,8 @@ local function caption(e,v,age)
  if v.id==4 and age<=10 then return decoys[1+v.seed%6] end
  return e[2]
 end
-local goodX,goodY,goodZ,goodSeed,goodStep=1,1,1,-1,0
 local function paint(id,a,len,seed,seq)
- if id==778 then
-  local step=math.floor(a*50)
-  if goodSeed~=seed or step<goodStep then goodX,goodY,goodZ,goodSeed,goodStep=1,1,1,seed,0 end
-  for i=goodStep+1,step do
-   local function delta(j)
-    local x=(seed+3*i+j)*16807%2147483647
-    return ((x*48271%2147483647)%10-5)*.005
-   end
-   goodX=math.max(.01,math.min(4,goodX+delta(0)))
-   goodY=math.max(.01,math.min(4,goodY+delta(1)))
-   goodZ=math.max(.3,math.min(2,goodZ+delta(2)))
-  end
-  goodStep=step
- end
- if id==774 then filter(25,1.5)
- elseif id==775 then filter(25,4)
- elseif id==776 then filter(25,-1)
- elseif id==778 then filter(25,goodX/goodZ,goodY/goodZ)
- elseif id==788 then filter(26,a)
- elseif id==790 and prev~=0 then filter(26,a*3);filter(11,a)
- elseif id==813 then return
+ if id==813 then return
  elseif id==815 and a>=3.855 then filter(22,a,30000+seq);overlay(1,0,0,0x38205599)
  elseif id==818 then filter(24,.08*math.sin(a*6),0)
  end
@@ -789,8 +770,11 @@ local function memeAudio(t,run)
    local ok,h=pcall(loadAudioStream,getWorkingDirectory().."/../CoopChaos/Meme49/"..name..".mp3")
    if ok and h and h~=0 then
     s.h=h
-    pcall(setAudioStreamVolume,h,.25)
+    pcall(setAudioStreamVolume,h,id==813 and .15 or .25)
     pcall(setAudioStreamState,h,1)
+    if (id==813 or id==815) and setAudioStreamPosition then
+     pcall(setAudioStreamPosition,h,math.max(0,v.len-v.untilAt+t))
+    end
    end
   end
  end
@@ -816,6 +800,7 @@ end
 local function step(t,role,ready,driving,msg,owner,reports,seat)
  localDriver=driving
  riding=driving or seat or false
+ local timerDelta=math.max(0,t-(prevTime or t))
  local dt=math.min(.1,t-(prevTime or t));prevTime=t
  if role~=prev or host~=owner then
     resetDelivery();peers={};helloAt=0;helloState=nil;personal=role~=2 and get("PersonalChaos",0,0,1)==1
@@ -833,6 +818,9 @@ local function step(t,role,ready,driving,msg,owner,reports,seat)
  end
  local synced=false
  if guest then
+  for _,v in ipairs(active)do
+   if v.paused then v.untilAt=t+v.remaining*.001 end
+  end
   for packetText in msg:gmatch("[^\n]+")do
    if unpackState(packetText,t)then synced=true end
   end
@@ -883,6 +871,18 @@ local function step(t,role,ready,driving,msg,owner,reports,seat)
        if combo then
           local extra=math.max(0,math.min(dt,combo.untilAt-t+dt))*span*(id==13 and .3 or .6)
           nextAt=nextAt-extra
+       end
+    end
+ end
+ -- Only the host extends shared timers. Passengers can share a driver's effect.
+ if not guest and enabled and ready then
+    local anyDriver=driving
+    for _,p in pairs(peers) do if p.ready and p.driving then anyDriver=true end end
+    local allRiding=riding
+    for _,p in pairs(peers)do if p.ready and not p.riding then allRiding=false end end
+    for _,v in ipairs(active) do
+       if ((v.id==797 or v.id==805) and not anyDriver) or (v.id==786 and allRiding) then
+          v.untilAt=math.min(t+v.len,v.untilAt+timerDelta)
        end
     end
  end

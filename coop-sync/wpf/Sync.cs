@@ -65,7 +65,6 @@ class Sync
         {
             string k = f.path;
             if (!seen.Add(k) || k.EndsWith(".coop-off", StringComparison.OrdinalIgnoreCase)) throw new IOException(k);
-            if(k==ChaosChoice.Hub && ChaosChoice.Trial(this)) k=ChaosChoice.Stock;
             string p = Safe(k);
             if (Optional(k) && File.Exists(Safe(k + ".coop-off")))
             {

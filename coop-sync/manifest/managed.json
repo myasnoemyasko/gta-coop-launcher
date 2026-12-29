@@ -1,7 +1,7 @@
 {
     "schema":  1,
     "name":  "gta-coop-launcher",
-    "version":  "2026.12.28.3",
+    "version":  "2026.12.29.1",
     "requires":  {
                      "coop.asi":  {
                                       "label":  "SA:COOP 0.3.6.1, официальный релиз",
@@ -5596,7 +5596,10 @@
                     "CoopRadius/radius.lua",
                     "CoopRadius/ImGui-License.txt",
                     "CoopRadius/Lua-License.txt",
-                    "moonloader/CoopPickupGuard.lua"
+                    "moonloader/CoopPickupGuard.lua",
+                    "ZChaosSA.asi",
+                    "moonloader/lib/ZCoop.dll",
+                    "moonloader/lib/CoopHub/Standard.lua.off"
                 ],
     "known":  {
                   "bass.dll":  [
@@ -8311,6 +8314,7 @@
                                          "f137f840a70e107103c741bdc53412847eb5682d242ecf708d363ef270bacdd1"
                                      ],
                   "moonloader/CoopHub.lua":  [
+                                                 "41b49778b2b7f9df9fed4908eb9c2db0a6f7aaddd22220fcb8738db617bd4adc",
                                                  "289aa350fb438750fd7f12ba917adb58a5ecb970b775fedd70332e6a990c6038",
                                                  "350c983c3e200e61eb2d6a2c419199b1e4081a1f04815896c62ebd95432e9ca0"
                                              ],
@@ -8346,6 +8350,9 @@
                   "moonloader/lib/CoopHub/SavePoint.lua":  [
                                                                "08f2239d6b4a1981c6e6ef20fe7d2b213cd1ae823168cf7d7cd4fb3e6081e99a"
                                                            ],
+                  "moonloader/lib/CoopHub/Standard.lua.off":  [
+                                                                  "350c983c3e200e61eb2d6a2c419199b1e4081a1f04815896c62ebd95432e9ca0"
+                                                              ],
                   "moonloader/lib/CoopHub/Waypoint.lua":  [
                                                               "92034e678d31ac9e1e7f229ac413d19629d26f7eacfd0ba3ab19bee14666421b"
                                                           ],
@@ -8405,8 +8412,17 @@
                   "moonloader/lib/windows/message.lua":  [
                                                              "4ab3845c28e7755c86736162fd22cba165e534ec1df5c76665ce8ffdbb8a929f"
                                                          ],
+                  "moonloader/lib/ZCoop.dll":  [
+                                                   "d66b741283179bb3ef747fe85026b02ad59fda245ab8b95ae866ec5dbe495402",
+                                                   "b01389d71fbe9df7b3a671e511fdfeaa4fb4e387842985ce765673df9b5cbe0c",
+                                                   "9c69cfcef316517b1ad4122e0d6e82e8b7dd1d2c213a633e87a1cbec01c30da1",
+                                                   "b6872e1b42bf521fb5599747a4dd790d272d9d387e3be9d282f9aeaa6a7d399e"
+                                               ],
                   "skygfx.asi":  [
                                      "9616d2f811da7cb3c866865597a8ee932800a3ccf2b17830151ae5f451d42286"
-                                 ]
+                                 ],
+                  "ZChaosSA.asi":  [
+                                       "b973596639b53eab4e238fbefb0f599f9ae2320bb4687d97a6ce15741b3e3243"
+                                   ]
               }
 }

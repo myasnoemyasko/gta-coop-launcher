@@ -23,7 +23,8 @@ local hotkey=get('MenuKey',121,1,255)
 local duration,interval=get("Duration",0,0,120),get("Interval",30,5,300)
 local hud=get("HUD",1,0,1)==1
 -- ZChaosSA 23.09.11.1, default seconds; transient delivery handled separately.
-local lengths={
+local lengths={[770]=30,[771]=30,[772]=30,[773]=30,[774]=30,[775]=30,[776]=30,[777]=30,[778]=30,[779]=30,[780]=10,[781]=60,[782]=20,[783]=30,[784]=30,[785]=30,[786]=60,[787]=30,[788]=30,[789]=30,[790]=30,[791]=90,[792]=90,[793]=90,[794]=90,[795]=10,[796]=30,[797]=5,[798]=90,[799]=90,[800]=30,[801]=30,[802]=30,[803]=60,[804]=60,[805]=30,[806]=30,[807]=60,[808]=60,[809]=30,[810]=60,[811]=120,[812]=120,[813]=15,[814]=30,[815]=30,[816]=30,[817]=60,[818]=30,
+ [762]=480,[763]=120,[764]=240,[765]=240,[766]=120,[767]=120,[768]=30,[769]=240,
  [1]=30.25,[2]=30.25,[3]=10.25,[4]=30.25,[5]=10.25,[6]=30.25,[7]=60.25,
  [8]=60.25,[9]=30.25,[11]=60.25,[13]=10.25,[14]=10.25,[20]=240.25,[23]=30.25,
  [24]=30.25,[25]=30.25,[26]=120.25,[27]=60.25,[28]=60.25,[29]=60,[30]=60,
@@ -393,6 +394,67 @@ group(6,[[
 25! Refill Active Effect Timers
 26- Disable Chaos UI
 ]])
+group(4,[[
+762. Buttsbot
+763. Pepega Text
+764. Randomize All Text
+765. UwUify
+766. W I D E T E X T
+767. ThinText
+768. Text Physics
+769. Neko Text
+]])
+group(4,[[
+770! Forward Game Clock by a Day
+771! Reverse Game Clock by a Day
+772- Note 7
+773. Tryhard Mode
+774. "It's easier to aim", they said
+775. Is it easier to aim yet?
+776. Nightmare fuel
+777- Wait this is the wrong city
+778. Good luck
+779! Quick Sprunk Stop
+780. Riolu Mode
+781. Too Much Information
+782. Goodbye
+783. Wrong Way
+784* GRUG SMASH
+785* I said something nice, not expensive
+786. What the fuck
+787! You've been struck by
+788. Piracy
+789. Packet Loss
+790. Oh god what have you done
+791. Fuck Up World
+792. Unaware
+793. It's Morbin' Time
+794. GIGACHAD
+795- You know what to do
+796! Why'd you leave the keys upon the
+797. RIP HARDER
+798. Shoutouts to SimpleFlips
+799. Trans Rights
+800- Dead or Alive
+801* Become Useless
+802! Can ya take this piece?
+803. WHERE AM I?!?!
+804. help
+805. Wirtual Mode
+806. Which way do I go again?
+807. admin he doing it sideways
+808. ppHop
+809* Very Nice
+810- Jenga
+811- You playin' with me? Stop playin!
+812- Don't try and leave town
+813. ZolikaPatch
+814. Ohio
+815- To Be Continued
+816* Become Useful
+817. borpaSpin
+818. i?u?i u?i?u
+]])
 local menu,enabled,dirty=false,false,false
 local active,seq,nextAt,sendAt={},0,0,0
 local prev,host,prevTime,received,span
@@ -428,8 +490,6 @@ local function persist(h)
  end
 end
 local recent=history("rotation")
-local guard={}
-for _,id in ipairs{737,34,39,67,105,106,165,168,228,229,240,243,244,245,252,262,343,358,359,422,426,444,491,615,616,626,649,674,675,676,677,678,679,680,681,683,684}do guard[id]=true end
 local personal=get("PersonalChaos",0,0,1)==1
 local peers,helloAt,helloState={},0,nil
 local personalList,personalAllowed={},{}
@@ -446,7 +506,7 @@ for _,id in ipairs{726,729,731,734,735,737,739,741,742,743,744,720,721,722,723,6
 for _,e in ipairs(list)do
  local cat,id=e[1],e[5]
  if ownCar[id] or cat==5 and ({[132]=1,[133]=1,[171]=1,[179]=1,[225]=1,[226]=1,[269]=1,[306]=1,[354]=1,[371]=1,[372]=1,[389]=1})[id] then needsDriver[id]=true end
- if (cat==1 and id~=268) or (cat==4 and id<698 and (id<633 or id>637)) or cat==5 or ownCar[id] or id==38 or id==149 or id==233 or id==373 or id==374 or id==346 or id==87 then
+ if (id<770) and ((cat==1 and id~=268) or (cat==4 and id<698 and (id<633 or id>637)) or cat==5 or ownCar[id] or id==38 or id==149 or id==233 or id==373 or id==374 or id==346 or id==87) then
   personalAllowed[id]=true
   personalList[#personalList+1]=e
  end
@@ -489,7 +549,7 @@ local function choose(t,driving,regular,used,seat)
     local id=e[5]
     local carOnly=needsDriver[id]
     -- One driver is enough for shared rides. Passengers never issue a second command.
-    if id>=650 and carOnly and allRiding and not personal then
+    if (id>=650 or id==618 or id==171) and carOnly and allRiding and not personal then
        local hasDriver=false
        for _,p in pairs(peers)do if p.driving then hasDriver=true end end
        if hasDriver or localDriver then carOnly=false end
@@ -653,7 +713,32 @@ local function caption(e,v,age)
  if v.id==4 and age<=10 then return decoys[1+v.seed%6] end
  return e[2]
 end
+local goodX,goodY,goodZ,goodSeed,goodStep=1,1,1,-1,0
 local function paint(id,a,len,seed,seq)
+ if id==778 then
+  local step=math.floor(a*50)
+  if goodSeed~=seed or step<goodStep then goodX,goodY,goodZ,goodSeed,goodStep=1,1,1,seed,0 end
+  for i=goodStep+1,step do
+   local function delta(j)
+    local x=(seed+3*i+j)*16807%2147483647
+    return ((x*48271%2147483647)%10-5)*.005
+   end
+   goodX=math.max(.01,math.min(4,goodX+delta(0)))
+   goodY=math.max(.01,math.min(4,goodY+delta(1)))
+   goodZ=math.max(.3,math.min(2,goodZ+delta(2)))
+  end
+  goodStep=step
+ end
+ if id==774 then filter(25,1.5)
+ elseif id==775 then filter(25,4)
+ elseif id==776 then filter(25,-1)
+ elseif id==778 then filter(25,goodX/goodZ,goodY/goodZ)
+ elseif id==788 then filter(26,a)
+ elseif id==790 and prev~=0 then filter(26,a*3);filter(11,a)
+ elseif id==813 then return
+ elseif id==815 and a>=3.855 then filter(22,a,30000+seq);overlay(1,0,0,0x38205599)
+ elseif id==818 then filter(24,.08*math.sin(a*6),0)
+ end
  local pass=filters[id]
  if pass and filter(pass[1],a,pass[2] or 0) then return end
  if colors[id]then overlay(1,0,0,colors[id])
@@ -683,6 +768,49 @@ local function paint(id,a,len,seed,seq)
      local y=(j*.41421356+a*(.08+.052*layer+.003*(j%11)))%1
      overlay(4,x,y,.85+.82*layer)
    end
+ end
+end
+local textDLL=ffi.load(getWorkingDirectory().."/lib/coopText.dll")
+ffi.cdef[[int TextFrame(const void*);]]
+local bufText=ffi.new("struct { unsigned mask,seed[8]; float age[8]; }[1]");local tf=bufText[0]
+local textLive=false
+local soundNames={[787]="truck",[796]="table",[813]="zpatch",[815]="tobecontinued",[818]="circumflex"}
+local streams={}
+local function memeAudio(t,run)
+ for id,name in pairs(soundNames)do
+  local v=run and find(id)
+  local s=streams[id]
+  if s and (not v or s.n~=v.n) then
+   if s.h then pcall(releaseAudioStream,s.h) end
+   streams[id]=nil;s=nil
+  end
+  if v and not s and loadAudioStream then
+   s={n=v.n};streams[id]=s
+   local ok,h=pcall(loadAudioStream,getWorkingDirectory().."/../CoopChaos/Meme49/"..name..".mp3")
+   if ok and h and h~=0 then
+    s.h=h
+    pcall(setAudioStreamVolume,h,.25)
+    pcall(setAudioStreamState,h,1)
+   end
+  end
+ end
+end
+local function updateText(t,run)
+ memeAudio(t,run)
+ tf.mask=0
+ if run then
+  for _,v in ipairs(active)do
+   local k=v.id-762
+   if k>=0 and k<8 and v.untilAt>t then
+    tf.mask=tf.mask+2^k
+    tf.seed[k]=v.seed
+    tf.age[k]=math.max(0,v.len-v.untilAt+t)
+   end
+  end
+ end
+ if tf.mask~=0 or textLive then
+  if textDLL.TextFrame(bufText)<0 and not textLive then print("CoopText: CFont unavailable")end
+  textLive=tf.mask~=0
  end
 end
 local function step(t,role,ready,driving,msg,owner,reports,seat)
@@ -771,18 +899,20 @@ local function step(t,role,ready,driving,msg,owner,reports,seat)
     if role==1 and t>=sendAt then broadcast(t);sendAt=t+(enabled and .2 or 2)end
  end
  if not enabled or not ready then
+    updateText(t,false)
     -- Keep unconsumed events until the player is ready or the event expires.
     return
  end
  local protected=find(150) or find(477) or find(151)
- if not protected then for _,ev in ipairs(active)do if guard[ev.id] then protected=true;break end end end
+ updateText(t,enabled and ready)
  local function dispatch(v,fresh,age)
+    if v.id>=762 and v.id<=769 then return end
     if (v.id==71 or v.id==752 or v.id==758 or v.id==759) and protected then return end
     if role==0 and (v.id==5 or v.id==9) then
        if v.id==5 or fresh then kernel.Sleep(v.id==5 and 100 or 2500) end
        return
     end
-    effect(v.id,fresh,v.seed,dt,age,role>0 and not personal)
+    effect(v.id,fresh,v.seed,dt,age,role>0 and not personal,v.len)
  end
  -- A one-shot must survive short cutscenes and multiple snapshots per render.
  if guest then
@@ -794,10 +924,6 @@ local function step(t,role,ready,driving,msg,owner,reports,seat)
     consumed[key]=t+30;pending[key]=nil
    end
   end
- end
- -- Apply the existing reversible player proof mask without adding a HUD event.
- for _,v in ipairs(active)do
-    if guard[v.id] then effect(150,false,v.seed,dt,0,role>0 and not personal);break end
  end
  local visible=hud and not find(26) and not find(9) and not find(544) and not find(545)
  for i,v in ipairs(active)do

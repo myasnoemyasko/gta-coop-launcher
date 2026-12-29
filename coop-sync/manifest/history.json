@@ -41,6 +41,63 @@
                   "CoopChaos/mcm2launch.mp3":  [
                                                    "fb8495773804a73f62571569a569b5e9e31454cd2675173c52f7ea63880b2fb8"
                                                ],
+                  "CoopChaos/Meme49/1.png":  [
+                                                 "f9783a329e83fb2cd2cdcbb3000dcdd71f83e79bf63ff73ba14511d1aa32ca22"
+                                             ],
+                  "CoopChaos/Meme49/10.png":  [
+                                                  "61cfe2e027c89b7e50e6943d1dc76563306ab7d99c8abc88c4d018994ab4c279"
+                                              ],
+                  "CoopChaos/Meme49/11.png":  [
+                                                  "f9e94e401658241824f1121fef7c728441edb29bfcb025b4cc39cf81ace4e234"
+                                              ],
+                  "CoopChaos/Meme49/12.png":  [
+                                                  "21e8fb3a6df2a35fc6f6988a5f5f1e8cb16df89856387570d356456d6482928e"
+                                              ],
+                  "CoopChaos/Meme49/13.png":  [
+                                                  "84784d9f02f6bd21e5f53d4571e5e487cb9343a633ef39a3fffc3bab18d360b0"
+                                              ],
+                  "CoopChaos/Meme49/2.png":  [
+                                                 "9f43a8bb3e0d96f3ecdfc221788e6e4173259dba97d17d35e046be5251e1e746"
+                                             ],
+                  "CoopChaos/Meme49/3.png":  [
+                                                 "60cbe7371eb41fc18ed4ac0039b67009a47075b94a2e285b54b856ac529ba912"
+                                             ],
+                  "CoopChaos/Meme49/4.png":  [
+                                                 "887af5b57a8b5eb6389699b2c764364a1f24e09f12ba0adc655d26190a722d91"
+                                             ],
+                  "CoopChaos/Meme49/5.png":  [
+                                                 "6186bc1583f9e05450f61f365169283be07a98fba85cb7d0506b84c27711ca40"
+                                             ],
+                  "CoopChaos/Meme49/6.png":  [
+                                                 "b9eb1b25728d491ce6ec2cdb07d3d2b4213018576a9dbc6b27e90d44e6d11c0c"
+                                             ],
+                  "CoopChaos/Meme49/7.png":  [
+                                                 "60cbe7371eb41fc18ed4ac0039b67009a47075b94a2e285b54b856ac529ba912"
+                                             ],
+                  "CoopChaos/Meme49/8.png":  [
+                                                 "8804122d1e65b69e415b62d5efa3226a51cab25ed7549275b261bf915509bf64"
+                                             ],
+                  "CoopChaos/Meme49/9.png":  [
+                                                 "6186bc1583f9e05450f61f365169283be07a98fba85cb7d0506b84c27711ca40"
+                                             ],
+                  "CoopChaos/Meme49/circumflex.mp3":  [
+                                                          "42f0afd686bfbf1fe62da3476414edd307e70abe026c01f73c089672b3990b76"
+                                                      ],
+                  "CoopChaos/Meme49/table.mp3":  [
+                                                     "4dc24024ceebc4d6e0e9dc999612e58d55f6e0370a8073ccad24252ea321f09a"
+                                                 ],
+                  "CoopChaos/Meme49/tobecontinued.mp3":  [
+                                                             "9f760976adbcc6aabad5d4c1bd1e600e1d16aaa232305aa3a623baab29ae99e7"
+                                                         ],
+                  "CoopChaos/Meme49/tobecontinued.png":  [
+                                                             "a825fa4e613ad590e6ff8d16d8aa77e8e5ae8a7d968339cab64ae46bd9d95646"
+                                                         ],
+                  "CoopChaos/Meme49/truck.mp3":  [
+                                                     "b2a44e48468f365bda6b16571cd41889dcd95cbe72ac0b4eaf107bc1a744af01"
+                                                 ],
+                  "CoopChaos/Meme49/zpatch.mp3":  [
+                                                      "f12d29fce16ca30e483937324a4a40a861da3af72084e07ea27c1698dfb0647b"
+                                                  ],
                   "CoopChaos/MinHook-License.txt":  [
                                                         "4f21f857550d7be854da6ea5f2da4e6775ca4e3fbb535e4f3d961c47d0bf3335"
                                                     ],
@@ -2738,13 +2795,20 @@
                                                        "392a9b38e7f8978108417842f7714166618d90fb9cd61a6b8dc417ff889e8a58",
                                                        "550ceea5947e833689b3aa6210aab9ad7e0aa32111b87e1411ea6683d94dec68",
                                                        "f122c7fbc054416f1cfae539937d6c661605f3a9034ed11b1ca821e40d8e1664",
-                                                       "491abef2f23a8dcc8d81ed535877ee6581b1324fc2496be95fd08c32cd8bcac6"
+                                                       "491abef2f23a8dcc8d81ed535877ee6581b1324fc2496be95fd08c32cd8bcac6",
+                                                       "fa1d464228221300a63b9410258f86477fe59b90870267f064c67f119c17f964",
+                                                       "f724707a5058248067fd3af589eece5cabfcf498af1821361642575c5d2b7b49"
                                                    ],
                   "moonloader/lib/CoopHub/Chaos.lua":  [
                                                            "8b1fe0cefa2d31b2fbfcc1204d106f7d91df779266b15a5dcb60ca08d15ed970",
                                                            "96475cceffc90fa74b018c4162de0753983496ae832abfbe802122fa4f25417a",
                                                            "a80eae41292e71280da89988e73036428af59743d28c35b1fc4f14f8a3c243b0",
-                                                           "eedd4c752b455c4d19408260b1b729426315b741988690023d4e117438fa3d49"
+                                                           "eedd4c752b455c4d19408260b1b729426315b741988690023d4e117438fa3d49",
+                                                           "6f59c8bb9c75a5eb351a083c251eb512572a49ad353db7f585d5ff2f1dc013e2",
+                                                           "27fb7cf429b9a9193e6d909d30aa13d1dd0464dcbb6086d294ab138c43b96f84",
+                                                           "a8ab79ebc3f34b1d85d193bc6e820863a774f4557919b40e2cfff59190870f7b",
+                                                           "7395eeb631f3a98a699d5f06613c573b46c297151d61ca827448016fe43288ca",
+                                                           "0a75a93a47d73eee20f3ff4c0c8d9c7f7f2cc33a4b2d1e84a305dc0822ea67e6"
                                                        ],
                   "moonloader/lib/CoopHub/SavePoint.lua":  [
                                                                "08f2239d6b4a1981c6e6ef20fe7d2b213cd1ae823168cf7d7cd4fb3e6081e99a"
@@ -2762,6 +2826,9 @@
                                                       "a159d92495a53f2e7e20c0c4046fb3982e1b50e8e6bed15b00bdf5559d9c2123",
                                                       "e02c600df0634bf781d9cef01a7c917269247616f1390022bde3678a111968bc",
                                                       "c2bd9043fbe9842df5edab36a1fa85b847e737ee6fc6263802e696a59acbaf4b"
+                                                  ],
+                  "moonloader/lib/coopText.dll":  [
+                                                      "e45bd3fa52e3324a614367d39a12f67e2cdae49e992db34b94d5cd3e44010376"
                                                   ],
                   "moonloader/lib/encoding.lua":  [
                                                       "57cb02218d46eb1b8b2b14ecde30fc0d1798fad9c69c2138ff9a7bf63d3efe9d"

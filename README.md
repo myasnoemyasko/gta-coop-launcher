@@ -2,6 +2,10 @@
 
 **[Скачать GTA-Coop-Launcher.exe для Windows x64](https://github.com/myasnoemyasko/gta-coop-launcher/releases/download/launcher-0.10.13/GTA-Coop-Launcher.exe)** · WPF 0.10.13 · 2,27 МиБ · SA:COOP 0.3.6.1
 
+## CoopChaos 2026.12.29.3
+
+В сборке 386 эффектов, включая 8 текстовых и 49 мемных. Убрано дополнительное бессмертие у 37 эффектов. Обновлены Balloon Pedals, Blinking Cars и управление газом и тормозом на геймпаде. Хосту и гостям нужно обновить моды до запуска GTA. Версия самого лаунчера остаётся 0.10.13.
+
 ## Переход на CoopChaos
 
 В сборке 2026.12.29.1 используется CoopChaos из CoopHub. Откройте меню клавишей F1 или своей назначенной клавишей.

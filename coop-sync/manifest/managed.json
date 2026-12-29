@@ -1,7 +1,7 @@
 {
     "schema":  1,
     "name":  "gta-coop-launcher",
-    "version":  "2026.12.29.1",
+    "version":  "2026.12.29.2",
     "requires":  {
                      "coop.asi":  {
                                       "label":  "SA:COOP 0.3.6.1, официальный релиз",
@@ -210,7 +210,7 @@
                   {
                       "path":  "moonloader/lib/coopChaos.dll",
                       "size":  1230848,
-                      "sha256":  "f122c7fbc054416f1cfae539937d6c661605f3a9034ed11b1ca821e40d8e1664"
+                      "sha256":  "491abef2f23a8dcc8d81ed535877ee6581b1324fc2496be95fd08c32cd8bcac6"
                   },
                   {
                       "path":  "moonloader/lib/coopSave.dll",
@@ -8339,7 +8339,8 @@
                                                        "ca7093e5ff0a2224fa901a3f1123d5aab8609e1e8d95c3b6ce56543ff01cc5bf",
                                                        "392a9b38e7f8978108417842f7714166618d90fb9cd61a6b8dc417ff889e8a58",
                                                        "550ceea5947e833689b3aa6210aab9ad7e0aa32111b87e1411ea6683d94dec68",
-                                                       "f122c7fbc054416f1cfae539937d6c661605f3a9034ed11b1ca821e40d8e1664"
+                                                       "f122c7fbc054416f1cfae539937d6c661605f3a9034ed11b1ca821e40d8e1664",
+                                                       "491abef2f23a8dcc8d81ed535877ee6581b1324fc2496be95fd08c32cd8bcac6"
                                                    ],
                   "moonloader/lib/CoopHub/Chaos.lua":  [
                                                            "8b1fe0cefa2d31b2fbfcc1204d106f7d91df779266b15a5dcb60ca08d15ed970",

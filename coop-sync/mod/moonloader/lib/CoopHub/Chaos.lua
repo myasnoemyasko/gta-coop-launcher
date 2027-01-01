@@ -23,7 +23,7 @@ local hotkey=get('MenuKey',121,1,255)
 local duration,interval=get("Duration",0,0,120),get("Interval",30,5,300)
 local hud=get("HUD",1,0,1)==1
 -- ZChaosSA 23.09.11.1, default seconds; transient delivery handled separately.
-local lengths={[819]=30,[820]=60,[821]=30,[822]=60,[823]=60,[824]=60,[825]=60,[826]=30,[827]=60,[828]=60,[829]=60,[830]=60,[831]=60,[832]=30,[833]=60,[834]=60,[835]=60,[836]=60,[837]=30,[838]=60,[839]=60,[840]=60,[841]=30,[842]=60,[843]=60,[844]=60,[845]=60,[846]=60,[847]=30,[848]=60,[849]=30,[850]=60,[851]=60,[852]=60,[853]=60,[854]=30,[855]=60,[856]=60,[857]=30,[858]=60,[859]=60,[860]=60,[861]=30,[862]=60,[863]=60,[864]=60,
+local lengths={[865]=120,[866]=60,[819]=30,[820]=60,[821]=30,[822]=60,[823]=60,[824]=60,[825]=60,[826]=30,[827]=60,[828]=60,[829]=60,[830]=60,[831]=60,[832]=30,[833]=60,[834]=60,[835]=60,[836]=60,[837]=30,[838]=60,[839]=60,[840]=60,[841]=30,[842]=60,[843]=60,[844]=60,[845]=60,[846]=60,[847]=30,[848]=60,[849]=30,[850]=60,[851]=60,[852]=60,[853]=60,[854]=30,[855]=60,[856]=60,[857]=30,[858]=60,[859]=60,[860]=60,[861]=30,[862]=60,[863]=60,[864]=60,
 [770]=30,[771]=30,[772]=30,[773]=30,[774]=30,[775]=30,[776]=30,[777]=30,[778]=30,[779]=30,[780]=10,[781]=60,[782]=20,[783]=30,[784]=30,[785]=30,[786]=60,[787]=30,[788]=30,[789]=30,[790]=30,[791]=90,[792]=90,[793]=90,[794]=90,[795]=10,[796]=30,[797]=5,[798]=90,[799]=90,[800]=30,[801]=30,[802]=30,[803]=60,[804]=60,[805]=30,[806]=30,[807]=60,[808]=60,[809]=30,[810]=60,[811]=120,[812]=120,[813]=15,[814]=30,[815]=30,[816]=30,[817]=60,[818]=30,
  [762]=480,[763]=120,[764]=240,[765]=240,[766]=120,[767]=120,[768]=30,[769]=240,
  [1]=30.25,[2]=30.25,[3]=10.25,[4]=30.25,[5]=10.25,[6]=30.25,[7]=60.25,
@@ -503,6 +503,12 @@ group(4,[[
 862. Wide Cars
 863. Wide Objects
 864. Wide Peds
+865. No Crosshair
+866. Familiar Chaos UI
+867! Create Radar Blip
+868! Create Large Radar Blip
+869! Create Large Radar Blip... somewhere
+870! Create 5 Large Radar Blips... somewhere
 ]])
 local menu,enabled,dirty=false,false,false
 local active,seq,nextAt,sendAt={},0,0,0
@@ -576,6 +582,7 @@ local function find(id)
 end
 local function period()return find(20) and 30 or interval end
 local function schedule(t)span=period();nextAt=t+span end
+local function here(id) return id==867 or id==868 end
 local function add(id,t,sharedSeed)
  if #active>=24 or find(id) then return end
  remember(id)
@@ -589,7 +596,18 @@ local function add(id,t,sharedSeed)
       if valid and type(d)=="number" and d>.2 and d<=480 then sec=math.floor(d*1000)/1000 end
    end
  end
- active[#active+1]={id=id,n=seq,seed=sharedSeed or math.random(1,65535),untilAt=t+sec,len=sec,fresh=true}
+ local coords
+ if here(id) then
+    local x,y,z=chaosRadarPosition()
+    if not x then return end
+    coords={}
+    for j,v in ipairs{x,y,z}do
+      local q=math.floor(v*100+500000.5)
+      if not(q>=0 and q<=999999)then return end
+      coords[j]=q
+    end
+ end
+ active[#active+1]={coords=coords,id=id,n=seq,seed=sharedSeed or math.random(1,65535),untilAt=t+sec,len=sec,fresh=true}
 end
 local riding,localDriver=false,false
 local function choose(t,driving,regular,used,seat)
@@ -652,7 +670,7 @@ local function trigger(id,t,driving)
 end
 local function packet(t)
  local z={string.format("%d,%d,%d,%d,%d",enabled and 1 or 0,duration,interval,math.max(0,math.floor((nextAt-t)*1000)),span or interval)}
- for _,v in ipairs(active)do z[#z+1]=string.format("%d,%d,%d,%d,%d",v.id,v.n,v.seed,math.floor(v.len*1000),math.min(math.floor(v.len*1000),math.max(0,math.floor((v.untilAt-t)*1000+.00001)))) end
+ for _,v in ipairs(active)do z[#z+1]=string.format("%d,%d,%d,%d,%d",v.id,v.n,v.seed,math.floor(v.len*1000),math.min(math.floor(v.len*1000),math.max(0,math.floor((v.untilAt-t)*1000+.00001)))) ; if v.coords then z[#z]=z[#z]..","..table.concat(v.coords,",") end end
  return table.concat(z,";")
 end
 -- Only the host rolls. Reports come with the sender ID assigned by SA:COOP.
@@ -719,7 +737,10 @@ local function unpackState(msg,t)
      if #token==0 or #token>6 then return end
      row[#row+1]=tonumber(token)
    end
-   if #row~=5 or #entries>=25 then return end
+   if #entries>=25 then return end
+   if #entries>0 and here(row[1]) then
+     if #row~=8 then return end
+   elseif #row~=5 then return end
    entries[#entries+1]=row
  end
  local run,d,i,left,cycle=unpack(entries[1])
@@ -736,7 +757,7 @@ local function unpackState(msg,t)
     local pausable=gates[id]~=nil
     local paused=pausable and same and ms==old.remaining
     if not pausable and same and old.remaining and ms<=old.remaining then deadline=math.min(deadline,old.untilAt) end
-    tmp[#tmp+1]={id=id,n=n,seed=seed,len=len,remaining=ms,reversed=same and old.reversed,paused=paused,untilAt=deadline,fresh=(same and old.fresh) or (not same and ms>0)}
+    tmp[#tmp+1]={coords=here(id) and {entries[j][6],entries[j][7],entries[j][8]} or nil,id=id,n=n,seed=seed,len=len,remaining=ms,reversed=same and old.reversed,paused=paused,untilAt=deadline,fresh=(same and old.fresh) or (not same and ms>0)}
  end
  if run==0 or individual~=personal then resetDelivery() end
  for _,v in ipairs(tmp)do
@@ -996,7 +1017,9 @@ local function step(t,role,ready,driving,msg,owner,reports,seat,caps)
        if v.id==5 or fresh then kernel.Sleep(v.id==5 and 100 or 2500) end
        return
     end
-    effect(v.id,fresh,v.seed,dt,age,role>0 and not personal,v.len)
+    if v.coords then
+      effect(v.id,fresh,v.seed,dt,age,role>0 and not personal,v.len,unpack(v.coords))
+    else effect(v.id,fresh,v.seed,dt,age,role>0 and not personal,v.len) end
  end
  -- A one-shot must survive short cutscenes and multiple snapshots per render.
  if guest then
@@ -1017,6 +1040,14 @@ local function step(t,role,ready,driving,msg,owner,reports,seat,caps)
     if not e[4] or (not guest and v.fresh) then dispatch(v,v.fresh,age)end
     v.fresh=false
     if e[1]==4 and not (role==0 and (v.id==5 or v.id==9)) then paint(v.id,age,v.len,v.seed,v.n)end
+ end
+ if visible and find(866) then
+   overlay(5,0,(nextAt-t)/span,"",#active)
+   for i,v in ipairs(active) do
+     local left=v.untilAt-t
+     overlay(5,i,left/v.len,caption(defs[v.id],v,math.max(0,v.len-left)),#active,defs[v.id][4])
+   end
+   return
  end
  if visible then overlay(0,0,(nextAt-t)/span,("Наступний ефект через %d с"):format(math.max(0,math.ceil(nextAt-t))))end
  if visible then

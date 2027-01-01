@@ -21,8 +21,6 @@ local function get(k,d,a,b) return math.min(b,math.max(a,setting(k,d))) end
 local function save(k,v) setting(k,0,v) end
 local hotkey=get('MenuKey',121,1,255)
 local duration,interval=get("Duration",0,0,120),get("Interval",30,5,300)
-local styles={"CoopChaos","Default","Alternate - Left","Alternate - Right","Classic"}
-local style=math.floor(get("HUDStyle",1,1,#styles))
 local hud=get("HUD",1,0,1)==1
 -- ZChaosSA 23.09.11.1, default seconds; transient delivery handled separately.
 local lengths={[819]=30,[820]=60,[821]=30,[822]=60,[823]=60,[824]=60,[825]=60,[826]=30,[827]=60,[828]=60,[829]=60,[830]=60,[831]=60,[832]=30,[833]=60,[834]=60,[835]=60,[836]=60,[837]=30,[838]=60,[839]=60,[840]=60,[841]=30,[842]=60,[843]=60,[844]=60,[845]=60,[846]=60,[847]=30,[848]=60,[849]=30,[850]=60,[851]=60,[852]=60,[853]=60,[854]=30,[855]=60,[856]=60,[857]=30,[858]=60,[859]=60,[860]=60,[861]=30,[862]=60,[863]=60,[864]=60,
@@ -1020,21 +1018,17 @@ local function step(t,role,ready,driving,msg,owner,reports,seat,caps)
     v.fresh=false
     if e[1]==4 and not (role==0 and (v.id==5 or v.id==9)) then paint(v.id,age,v.len,v.seed,v.n)end
  end
- if visible then overlay(0,0,(nextAt-t)/span,("Наступний ефект через %d с"):format(math.max(0,math.ceil(nextAt-t))),style)end
+ if visible then overlay(0,0,(nextAt-t)/span,("Наступний ефект через %d с"):format(math.max(0,math.ceil(nextAt-t))))end
  if visible then
  for i,v in ipairs(active)do
     local left=v.untilAt-t
     local age=math.max(0,v.len-left)
     local e=defs[v.id]
-    overlay(0,i,left/v.len,caption(e,v,age)..((style~=1 or e[4]) and "" or ("   %d с"):format(math.ceil(left))),style,not not e[4])end
+    overlay(0,i,left/v.len,caption(e,v,age)..(e[4] and "" or ("   %d с"):format(math.ceil(left))))end
  end
 end
 return {step=step,hot=function()return hotkey end,draw=function(x,y,d,c)
  if not state then widget(3,"Очікування гри…");return true end
- if widget then
-    local choice=widget(6,"Стиль ефектів",style,styles)
-    if styles[choice] and choice~=style and setting("HUDStyle",0,choice) then style=choice end
- end
  local current={chaosPanel(x,y,d,c,unpack(state))}
  if current[1]==nil then return true end
  -- Retain pending actions when more than one frame precedes a game tick.

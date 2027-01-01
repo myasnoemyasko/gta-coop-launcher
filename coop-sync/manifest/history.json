@@ -2805,7 +2805,8 @@
                                                        "6b623d0c94250ffd5703eea1d4474209c95b0c0764ff3324df756741d48ff25a",
                                                        "d94732a12b500e57174778ee08ca55755241df23d316e6905dd404e115cab940",
                                                        "932485dd6e2552a44f1f14f3e72f34b6241861cb23cb611adb0baf7ee108b979",
-                                                       "2f5e769466b07b9049de5ae5ab7f4f1ba1ac6668619a72875f416776d6d29b58"
+                                                       "2f5e769466b07b9049de5ae5ab7f4f1ba1ac6668619a72875f416776d6d29b58",
+                                                       "07f804ae798fb3fbf9393c2a5053262d292019223a04f4e4e815c17372c88ad7"
                                                    ],
                   "moonloader/lib/CoopHub/Chaos.lua":  [
                                                            "8b1fe0cefa2d31b2fbfcc1204d106f7d91df779266b15a5dcb60ca08d15ed970",
@@ -2823,7 +2824,8 @@
                                                            "55e5a97488ff7556dac3c4872b1f7438f740ecf261704f7dff7b0dd735576c06",
                                                            "71437d23cfd0f49d65d121136278743026f127ac094fad618189d5381ac07ea5",
                                                            "eeef7b854b4cae8c32f6044990377c847e0fe8ec613e9a09b6d1116da308b364",
-                                                           "8fc25c1a7f773c45777c9968ad724ffc53c58ec02e62aee530843ba58beab19b"
+                                                           "8fc25c1a7f773c45777c9968ad724ffc53c58ec02e62aee530843ba58beab19b",
+                                                           "761896561869ce23374a12ac63099dd67e7969984adda1e3cae5ba52c7083ae7"
                                                        ],
                   "moonloader/lib/CoopHub/SavePoint.lua":  [
                                                                "08f2239d6b4a1981c6e6ef20fe7d2b213cd1ae823168cf7d7cd4fb3e6081e99a"

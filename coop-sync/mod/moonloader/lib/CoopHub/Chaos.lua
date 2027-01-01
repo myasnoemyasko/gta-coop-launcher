@@ -23,7 +23,7 @@ local hotkey=get('MenuKey',121,1,255)
 local duration,interval=get("Duration",0,0,120),get("Interval",30,5,300)
 local hud=get("HUD",1,0,1)==1
 -- ZChaosSA 23.09.11.1, default seconds; transient delivery handled separately.
-local lengths={[865]=120,[866]=60,[819]=30,[820]=60,[821]=30,[822]=60,[823]=60,[824]=60,[825]=60,[826]=30,[827]=60,[828]=60,[829]=60,[830]=60,[831]=60,[832]=30,[833]=60,[834]=60,[835]=60,[836]=60,[837]=30,[838]=60,[839]=60,[840]=60,[841]=30,[842]=60,[843]=60,[844]=60,[845]=60,[846]=60,[847]=30,[848]=60,[849]=30,[850]=60,[851]=60,[852]=60,[853]=60,[854]=30,[855]=60,[856]=60,[857]=30,[858]=60,[859]=60,[860]=60,[861]=30,[862]=60,[863]=60,[864]=60,
+local lengths={[879]=120,[880]=30,[865]=120,[866]=60,[819]=30,[820]=60,[821]=30,[822]=60,[823]=60,[824]=60,[825]=60,[826]=30,[827]=60,[828]=60,[829]=60,[830]=60,[831]=60,[832]=30,[833]=60,[834]=60,[835]=60,[836]=60,[837]=30,[838]=60,[839]=60,[840]=60,[841]=30,[842]=60,[843]=60,[844]=60,[845]=60,[846]=60,[847]=30,[848]=60,[849]=30,[850]=60,[851]=60,[852]=60,[853]=60,[854]=30,[855]=60,[856]=60,[857]=30,[858]=60,[859]=60,[860]=60,[861]=30,[862]=60,[863]=60,[864]=60,
 [770]=30,[771]=30,[772]=30,[773]=30,[774]=30,[775]=30,[776]=30,[777]=30,[778]=30,[779]=30,[780]=10,[781]=60,[782]=20,[783]=30,[784]=30,[785]=30,[786]=60,[787]=30,[788]=30,[789]=30,[790]=30,[791]=90,[792]=90,[793]=90,[794]=90,[795]=10,[796]=30,[797]=5,[798]=90,[799]=90,[800]=30,[801]=30,[802]=30,[803]=60,[804]=60,[805]=30,[806]=30,[807]=60,[808]=60,[809]=30,[810]=60,[811]=120,[812]=120,[813]=15,[814]=30,[815]=30,[816]=30,[817]=60,[818]=30,
  [762]=480,[763]=120,[764]=240,[765]=240,[766]=120,[767]=120,[768]=30,[769]=240,
  [1]=30.25,[2]=30.25,[3]=10.25,[4]=30.25,[5]=10.25,[6]=30.25,[7]=60.25,
@@ -510,6 +510,21 @@ group(4,[[
 869! Create Large Radar Blip... somewhere
 870! Create 5 Large Radar Blips... somewhere
 ]])
+group(1,[[
+871! Teleport into Closest Seat
+872! Teleport to Waypoint
+873! Teleport to north blip
+874! Void Warp
+875. Fake Teleport
+876! Teleport to Mt Chilliad? :tf:
+877! Teleport to Random Vehicle
+878! Teleport All Vehicles to You
+879. Teleport + No Replays + L + Ratio
+880. Long Void Warp
+881! Teleport to Sweet's House
+882! Teleport to Random Location
+883! Teleport One Oyster Somewhere Else
+]])
 local menu,enabled,dirty=false,false,false
 local active,seq,nextAt,sendAt={},0,0,0
 local prev,host,prevTime,received,span
@@ -582,12 +597,12 @@ local function find(id)
 end
 local function period()return find(20) and 30 or interval end
 local function schedule(t)span=period();nextAt=t+span end
-local function here(id) return id==867 or id==868 end
-local function add(id,t,sharedSeed)
+local function here(id) return id==867 or id==868 or id==872 or id==873 or id==877 or id==878 end
+local function add(id,t,sharedSeed) local seed=sharedSeed or math.random(1,65535)
  if #active>=24 or find(id) then return end
  remember(id)
  seq=seq%65534+1
- local sec=id==752 and 2 or (id==544 or id==545) and 5 or id==9 and 2.5 or defs[id][4] and 2 or (duration==0 and defs[id][6] or duration)
+ local sec=id==875 and 2.5 or id==752 and 2 or (id==544 or id==545) and 5 or id==9 and 2.5 or defs[id][4] and 2 or (duration==0 and defs[id][6] or duration)
  if id==818 and loadAudioStream and getAudioStreamLength then
    local ok,h=pcall(loadAudioStream,getWorkingDirectory().."/../CoopChaos/Meme49/circumflex.mp3")
    if ok and h and h~=0 then
@@ -598,7 +613,7 @@ local function add(id,t,sharedSeed)
  end
  local coords
  if here(id) then
-    local x,y,z=chaosRadarPosition()
+    local x,y,z; if id>=871 then x,y,z=chaosTeleportPosition(id,seed) else x,y,z=chaosRadarPosition() end
     if not x then return end
     coords={}
     for j,v in ipairs{x,y,z}do
@@ -607,7 +622,7 @@ local function add(id,t,sharedSeed)
       coords[j]=q
     end
  end
- active[#active+1]={coords=coords,id=id,n=seq,seed=sharedSeed or math.random(1,65535),untilAt=t+sec,len=sec,fresh=true}
+ active[#active+1]={coords=coords,id=id,n=seq,seed=seed,untilAt=t+sec,len=sec,fresh=true}
 end
 local riding,localDriver=false,false
 local function choose(t,driving,regular,used,seat)
@@ -797,7 +812,7 @@ local function spectrum(age)
  return 0x20000000+wave(p+765)+wave(p+255)*256+wave(p-255)*65536
 end
 local decoys={"Spawn Air","Teleport to Current Location","Fake Effect","Delete All Camels","Ignite All Burning Peds","Godmode for All Invincible Peds"}
-local function caption(e,v,age)
+local function caption(e,v,age) if v.id==875 then return "Teleport to Top of LS Tower" end
  if v.id==4 and age<=10 then return decoys[1+v.seed%6] end
  return e[2]
 end

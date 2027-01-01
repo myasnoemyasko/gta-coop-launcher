@@ -21,9 +21,12 @@ local function get(k,d,a,b) return math.min(b,math.max(a,setting(k,d))) end
 local function save(k,v) setting(k,0,v) end
 local hotkey=get('MenuKey',121,1,255)
 local duration,interval=get("Duration",0,0,120),get("Interval",30,5,300)
+local styles={"CoopChaos","Default","Alternate - Left","Alternate - Right","Classic"}
+local style=math.floor(get("HUDStyle",1,1,#styles))
 local hud=get("HUD",1,0,1)==1
 -- ZChaosSA 23.09.11.1, default seconds; transient delivery handled separately.
-local lengths={[770]=30,[771]=30,[772]=30,[773]=30,[774]=30,[775]=30,[776]=30,[777]=30,[778]=30,[779]=30,[780]=10,[781]=60,[782]=20,[783]=30,[784]=30,[785]=30,[786]=60,[787]=30,[788]=30,[789]=30,[790]=30,[791]=90,[792]=90,[793]=90,[794]=90,[795]=10,[796]=30,[797]=5,[798]=90,[799]=90,[800]=30,[801]=30,[802]=30,[803]=60,[804]=60,[805]=30,[806]=30,[807]=60,[808]=60,[809]=30,[810]=60,[811]=120,[812]=120,[813]=15,[814]=30,[815]=30,[816]=30,[817]=60,[818]=30,
+local lengths={[819]=30,[820]=60,[821]=30,[822]=60,[823]=60,[824]=60,[825]=60,[826]=30,[827]=60,[828]=60,[829]=60,[830]=60,[831]=60,[832]=30,[833]=60,[834]=60,[835]=60,[836]=60,[837]=30,[838]=60,[839]=60,[840]=60,[841]=30,[842]=60,[843]=60,[844]=60,[845]=60,[846]=60,[847]=30,[848]=60,[849]=30,[850]=60,[851]=60,[852]=60,[853]=60,[854]=30,[855]=60,[856]=60,[857]=30,[858]=60,[859]=60,[860]=60,[861]=30,[862]=60,[863]=60,[864]=60,
+[770]=30,[771]=30,[772]=30,[773]=30,[774]=30,[775]=30,[776]=30,[777]=30,[778]=30,[779]=30,[780]=10,[781]=60,[782]=20,[783]=30,[784]=30,[785]=30,[786]=60,[787]=30,[788]=30,[789]=30,[790]=30,[791]=90,[792]=90,[793]=90,[794]=90,[795]=10,[796]=30,[797]=5,[798]=90,[799]=90,[800]=30,[801]=30,[802]=30,[803]=60,[804]=60,[805]=30,[806]=30,[807]=60,[808]=60,[809]=30,[810]=60,[811]=120,[812]=120,[813]=15,[814]=30,[815]=30,[816]=30,[817]=60,[818]=30,
  [762]=480,[763]=120,[764]=240,[765]=240,[766]=120,[767]=120,[768]=30,[769]=240,
  [1]=30.25,[2]=30.25,[3]=10.25,[4]=30.25,[5]=10.25,[6]=30.25,[7]=60.25,
  [8]=60.25,[9]=30.25,[11]=60.25,[13]=10.25,[14]=10.25,[20]=240.25,[23]=30.25,
@@ -454,6 +457,54 @@ group(4,[[
 816* Become Useful
 817. borpaSpin
 818. i?u?i u?i?u
+]])
+group(4,[[
+819. Big Buildings
+820. Big Objects
+821. Flat Buildings
+822. Flat Cars
+823. Flat Objects
+824. Flat Peds
+825. Flat Player
+826. Flipped Buildings
+827. Flipped Cars
+828. Flipped Objects
+829. Flipped Peds
+830. Flipped Player
+831. Large World
+832. Long Buildings
+833. Long Cars
+834. Long Objects
+835. Long Peds
+836. Long Player
+837. Paper Buildings
+838. Paper Cars
+839. Paper Objects
+840. Paper Peds
+841. Reverse Buildings
+842. Reverse Cars
+843. Reverse Objects
+844. Reverse Peds
+845. Reverse Player
+846. Rolling Objects
+847. Sideways Buildings
+848. Spinning Objects
+849. Tall Buildings
+850. Tall Cars
+851. Tall Objects
+852. Tall Peds
+853. Tall Player
+854. Tiny Buildings
+855. Tiny Objects
+856. Very Tall World
+857. Very Wide Buildings
+858. Very Wide Cars
+859. Very Wide Objects
+860. Very Wide Peds
+861. Wide Buildings
+862. Wide Cars
+863. Wide Objects
+864. Wide Peds
 ]])
 local menu,enabled,dirty=false,false,false
 local active,seq,nextAt,sendAt={},0,0,0
@@ -969,17 +1020,21 @@ local function step(t,role,ready,driving,msg,owner,reports,seat,caps)
     v.fresh=false
     if e[1]==4 and not (role==0 and (v.id==5 or v.id==9)) then paint(v.id,age,v.len,v.seed,v.n)end
  end
- if visible then overlay(0,0,(nextAt-t)/span,("Наступний ефект через %d с"):format(math.max(0,math.ceil(nextAt-t))))end
+ if visible then overlay(0,0,(nextAt-t)/span,("Наступний ефект через %d с"):format(math.max(0,math.ceil(nextAt-t))),style)end
  if visible then
  for i,v in ipairs(active)do
     local left=v.untilAt-t
     local age=math.max(0,v.len-left)
     local e=defs[v.id]
-    overlay(0,i,left/v.len,caption(e,v,age)..(e[4] and "" or ("   %d с"):format(math.ceil(left))))end
+    overlay(0,i,left/v.len,caption(e,v,age)..((style~=1 or e[4]) and "" or ("   %d с"):format(math.ceil(left))),style,not not e[4])end
  end
 end
 return {step=step,hot=function()return hotkey end,draw=function(x,y,d,c)
  if not state then widget(3,"Очікування гри…");return true end
+ if widget then
+    local choice=widget(6,"Стиль ефектів",style,styles)
+    if styles[choice] and choice~=style and setting("HUDStyle",0,choice) then style=choice end
+ end
  local current={chaosPanel(x,y,d,c,unpack(state))}
  if current[1]==nil then return true end
  -- Retain pending actions when more than one frame precedes a game tick.

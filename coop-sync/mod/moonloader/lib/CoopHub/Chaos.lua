@@ -532,6 +532,14 @@ local function add(id,t,sharedSeed)
  remember(id)
  seq=seq%65534+1
  local sec=id==752 and 2 or (id==544 or id==545) and 5 or id==9 and 2.5 or defs[id][4] and 2 or (duration==0 and defs[id][6] or duration)
+ if id==818 and loadAudioStream and getAudioStreamLength then
+   local ok,h=pcall(loadAudioStream,getWorkingDirectory().."/../CoopChaos/Meme49/circumflex.mp3")
+   if ok and h and h~=0 then
+      local valid,d=pcall(getAudioStreamLength,h)
+      pcall(releaseAudioStream,h)
+      if valid and type(d)=="number" and d>.2 and d<=480 then sec=math.floor(d*1000)/1000 end
+   end
+ end
  active[#active+1]={id=id,n=seq,seed=sharedSeed or math.random(1,65535),untilAt=t+sec,len=sec,fresh=true}
 end
 local riding,localDriver=false,false
@@ -595,17 +603,25 @@ local function trigger(id,t,driving)
 end
 local function packet(t)
  local z={string.format("%d,%d,%d,%d,%d",enabled and 1 or 0,duration,interval,math.max(0,math.floor((nextAt-t)*1000)),span or interval)}
- for _,v in ipairs(active)do z[#z+1]=string.format("%d,%d,%d,%d,%d",v.id,v.n,v.seed,math.floor(v.len*1000),math.max(0,math.floor((v.untilAt-t)*1000))) end
+ for _,v in ipairs(active)do z[#z+1]=string.format("%d,%d,%d,%d,%d",v.id,v.n,v.seed,math.floor(v.len*1000),math.min(math.floor(v.len*1000),math.max(0,math.floor((v.untilAt-t)*1000+.00001)))) end
  return table.concat(z,";")
 end
 -- Only the host rolls. Reports come with the sender ID assigned by SA:COOP.
+local bit=require("bit")
+local gates={}
+for _,id in ipairs{797,805,252,349,618,619,656,662,720,721,722,741,743,646,691,306,354,372,428,806}do gates[id]=1 end
+for _,id in ipairs{315,665,666,172,674,786}do gates[id]=2 end
+for _,id in ipairs{651,653,657,744}do gates[id]=4 end
+gates[757]=8;gates[678]=16;gates[783]=32
 local function roster(t,reports)
  for j=1,#reports,2 do
   local id,state=reports:byte(j,j+1)
   if state==48 then peers[id]=nil
-  elseif state and state>=49 and state<=52 then
+  elseif state and ((state>=49 and state<=52) or (state>=64 and state<=127)) then
    local p=peers[id] or {active={},recent=history("peer"..id)}
    p.seen=t;p.ready=state~=49;p.driving=state==51;p.riding=p.driving or state==52
+   p.cap=state>=64 and state-64 or p.driving and 37 or not p.riding and 2 or 32
+   if state>=64 then p.driving=bit.band(p.cap,1)~=0;p.riding=bit.band(p.cap,2)==0 end
    peers[id]=p
   end
  end
@@ -668,10 +684,10 @@ local function unpackState(msg,t)
     local same=old and old.n==n and old.seed==seed
     local deadline=t+ms*.001
     -- Repeated snapshots must not rewind the phase. Allow a genuine timer refill.
-    local pausable=id==797 or id==805 or id==786
+    local pausable=gates[id]~=nil
     local paused=pausable and same and ms==old.remaining
     if not pausable and same and old.remaining and ms<=old.remaining then deadline=math.min(deadline,old.untilAt) end
-    tmp[#tmp+1]={id=id,n=n,seed=seed,len=len,remaining=ms,paused=paused,untilAt=deadline,fresh=(same and old.fresh) or (not same and ms>0)}
+    tmp[#tmp+1]={id=id,n=n,seed=seed,len=len,remaining=ms,reversed=same and old.reversed,paused=paused,untilAt=deadline,fresh=(same and old.fresh) or (not same and ms>0)}
  end
  if run==0 or individual~=personal then resetDelivery() end
  for _,v in ipairs(tmp)do
@@ -718,7 +734,7 @@ end
 local function paint(id,a,len,seed,seq)
  if id==813 then return
  elseif id==815 and a>=3.855 then filter(22,a,30000+seq);overlay(1,0,0,0x38205599)
- elseif id==818 then filter(24,.08*math.sin(a*6),0)
+
  end
  local pass=filters[id]
  if pass and filter(pass[1],a,pass[2] or 0) then return end
@@ -741,10 +757,12 @@ local function paint(id,a,len,seed,seq)
    if id==520 then overlay(2,1,.1+.08*math.sin(p))end
  elseif id==2 then overlay(3,a,seq or 0,"")
  elseif id==519 then
-   for j=1,180 do
+   local intensity=math.min(1.2,a*.1)
+   local drift=math.min(.2,a*.01)
+   for j=1,math.floor(180*intensity) do
      local layer=j%3
      local phase=j*2.39996+seed*.001
-     local wind=.032*a+.023*math.sin(.45*a+phase)
+     local wind=(.032+.05*drift)*a+.023*math.sin(.45*a+phase)
      local x=(j*.61803399+wind*(1+layer*.45))%1
      local y=(j*.41421356+a*(.08+.052*layer+.003*(j%11)))%1
      overlay(4,x,y,.85+.82*layer)
@@ -761,6 +779,12 @@ local function memeAudio(t,run)
  for id,name in pairs(soundNames)do
   local v=run and find(id)
   local s=streams[id]
+  if id==815 and s and s.h and v and s.n==v.n and getAudioStreamPosition and setAudioStreamPosition and t>=(s.check or 0) then
+   s.check=t+.5
+   local ok,pos=pcall(getAudioStreamPosition,s.h)
+   local age=math.max(0,v.len-v.untilAt+t)
+   if ok and type(pos)=="number" and math.abs(pos-age)>.5 and age<3.855 then pcall(setAudioStreamPosition,s.h,age) end
+  end
   if s and (not v or s.n~=v.n) then
    if s.h then pcall(releaseAudioStream,s.h) end
    streams[id]=nil;s=nil
@@ -772,7 +796,7 @@ local function memeAudio(t,run)
     s.h=h
     pcall(setAudioStreamVolume,h,id==813 and .15 or .25)
     pcall(setAudioStreamState,h,1)
-    if (id==813 or id==815) and setAudioStreamPosition then
+    if (id==813 or id==815 or id==818) and setAudioStreamPosition then
      pcall(setAudioStreamPosition,h,math.max(0,v.len-v.untilAt+t))
     end
    end
@@ -797,7 +821,7 @@ local function updateText(t,run,menu)
   textLive=tf.mask~=0
  end
 end
-local function step(t,role,ready,driving,msg,owner,reports,seat)
+local function step(t,role,ready,driving,msg,owner,reports,seat,caps)
  localDriver=driving
  riding=driving or seat or false
  local timerDelta=math.max(0,t-(prevTime or t))
@@ -811,8 +835,9 @@ local function step(t,role,ready,driving,msg,owner,reports,seat)
  local guest=role==2
  if role==1 then roster(t,reports or "") end
  if guest then
-  local state=not ready and 1 or driving and 3 or riding and 4 or 2
+  local state=not ready and 1 or caps and string.char(64+caps) or driving and 3 or riding and 4 or 2
   if state~=helloState or t>=helloAt then
+   if caps and ready then sendState("H"..(driving and 3 or riding and 4 or 2)) end
    sendState("H"..state);helloState=state;helloAt=t+1.25
   end
  end
@@ -876,15 +901,22 @@ local function step(t,role,ready,driving,msg,owner,reports,seat)
  end
  -- Only the host extends shared timers. Passengers can share a driver's effect.
  if not guest and enabled and ready then
-    local anyDriver=driving
-    for _,p in pairs(peers) do if p.ready and p.driving then anyDriver=true end end
-    local allRiding=riding
-    for _,p in pairs(peers)do if p.ready and not p.riding then allRiding=false end end
-    for _,v in ipairs(active) do
-       if ((v.id==797 or v.id==805) and not anyDriver) or (v.id==786 and allRiding) then
-          v.untilAt=math.min(t+v.len,v.untilAt+timerDelta)
+    local function extend(events,mask)
+       for _,v in ipairs(events)do
+          local gate=gates[v.id]
+          if v.id==783 and bit.band(mask,32)~=0 then v.started=true end
+          if gate and not v.started and bit.band(mask,gate)==0 then
+             v.untilAt=math.min(t+v.len,v.untilAt+timerDelta)
+          end
        end
     end
+    local mask=caps or (driving and 37 or riding and 32 or 2)
+    for _,p in pairs(peers)do
+       if p.ready then
+          if personal then extend(p.active,p.cap) else mask=bit.bor(mask,p.cap) end
+       end
+    end
+    extend(active,mask)
  end
  for i=#active,1,-1 do if active[i].untilAt<=t then table.remove(active,i)end end
  if not guest and role>=0 then
@@ -904,9 +936,11 @@ local function step(t,role,ready,driving,msg,owner,reports,seat)
     -- Keep unconsumed events until the player is ready or the event expires.
     return
  end
- local protected=find(150) or find(477) or find(151)
+ local protected=find(165) or find(444) or find(150) or find(477) or find(151)
  updateText(t,enabled and ready)
  local function dispatch(v,fresh,age)
+    if v.id==783 and caps and bit.band(caps,32)==0 and not v.reversed then return end
+    if v.id==783 and not v.reversed then fresh=true;v.reversed=true end
     if v.id>=762 and v.id<=769 then return end
     if (v.id==71 or v.id==752 or v.id==758 or v.id==759) and protected then return end
     if role==0 and (v.id==5 or v.id==9) then
@@ -920,7 +954,7 @@ local function step(t,role,ready,driving,msg,owner,reports,seat)
   for _,key in ipairs(order)do
    local item=pending[key]
    local v=item.event
-   if not consumed[key] and (driving or not needsDriver[v.id]) then
+   if not consumed[key] and (driving or not needsDriver[v.id] or v.id==731) then
     dispatch(v,true,0)
     consumed[key]=t+30;pending[key]=nil
    end

@@ -1,7 +1,7 @@
 {
     "schema":  1,
     "name":  "gta-coop-launcher",
-    "version":  "2026.12.30.3",
+    "version":  "2027.01.01.1",
     "requires":  {
                      "coop.asi":  {
                                       "label":  "SA:COOP 0.3.6.1, официальный релиз",
@@ -284,8 +284,8 @@
                   },
                   {
                       "path":  "moonloader/lib/CoopHub/Chaos.lua",
-                      "size":  33221,
-                      "sha256":  "27c9f3be916271b05be46372d10899006c3f44383725d54cd614291962e2a54f"
+                      "size":  35055,
+                      "sha256":  "55e5a97488ff7556dac3c4872b1f7438f740ecf261704f7dff7b0dd735576c06"
                   },
                   {
                       "path":  "moonloader/lib/CoopHub/SavePoint.lua",
@@ -304,8 +304,8 @@
                   },
                   {
                       "path":  "moonloader/lib/coopChaos.dll",
-                      "size":  1260544,
-                      "sha256":  "1339ee1dc3c74c37b66a836fe187f344a6404ea068a8c1ab16d113149a209071"
+                      "size":  1267712,
+                      "sha256":  "25bc50916865bb5e585616469dd141b480d0ea97692325c9e602791ec100b929"
                   },
                   {
                       "path":  "moonloader/lib/coopSave.dll",
@@ -315,7 +315,7 @@
                   {
                       "path":  "moonloader/lib/coopText.dll",
                       "size":  375296,
-                      "sha256":  "e45bd3fa52e3324a614367d39a12f67e2cdae49e992db34b94d5cd3e44010376"
+                      "sha256":  "94fda00a947051c3d7cc391fe697ce45c5fc7f5f71d22f3276a416a699adfd1d"
                   },
                   {
                       "path":  "moonloader/lib/encoding.lua",
@@ -8502,7 +8502,8 @@
                                                        "f724707a5058248067fd3af589eece5cabfcf498af1821361642575c5d2b7b49",
                                                        "8c55aab3a323a51da82fe82278b81c7c2fd30fe206427e902052f6332713720e",
                                                        "fcfe8674031fc0ae4c20a12780fbeb856f7924bab37124fac70c0792ef3d0cec",
-                                                       "1339ee1dc3c74c37b66a836fe187f344a6404ea068a8c1ab16d113149a209071"
+                                                       "1339ee1dc3c74c37b66a836fe187f344a6404ea068a8c1ab16d113149a209071",
+                                                       "25bc50916865bb5e585616469dd141b480d0ea97692325c9e602791ec100b929"
                                                    ],
                   "moonloader/lib/CoopHub/Chaos.lua":  [
                                                            "8b1fe0cefa2d31b2fbfcc1204d106f7d91df779266b15a5dcb60ca08d15ed970",
@@ -8515,7 +8516,9 @@
                                                            "7395eeb631f3a98a699d5f06613c573b46c297151d61ca827448016fe43288ca",
                                                            "0a75a93a47d73eee20f3ff4c0c8d9c7f7f2cc33a4b2d1e84a305dc0822ea67e6",
                                                            "abb1c0f654d4dc138f19e72e04a826d263b596f0790b4097f047d4ceb694e991",
-                                                           "27c9f3be916271b05be46372d10899006c3f44383725d54cd614291962e2a54f"
+                                                           "27c9f3be916271b05be46372d10899006c3f44383725d54cd614291962e2a54f",
+                                                           "07af0a82867cef85909eccacc3770455aee93aaf4a9ae924fa1e90d343c317cb",
+                                                           "55e5a97488ff7556dac3c4872b1f7438f740ecf261704f7dff7b0dd735576c06"
                                                        ],
                   "moonloader/lib/CoopHub/SavePoint.lua":  [
                                                                "08f2239d6b4a1981c6e6ef20fe7d2b213cd1ae823168cf7d7cd4fb3e6081e99a"
@@ -8535,7 +8538,8 @@
                                                       "c2bd9043fbe9842df5edab36a1fa85b847e737ee6fc6263802e696a59acbaf4b"
                                                   ],
                   "moonloader/lib/coopText.dll":  [
-                                                      "e45bd3fa52e3324a614367d39a12f67e2cdae49e992db34b94d5cd3e44010376"
+                                                      "e45bd3fa52e3324a614367d39a12f67e2cdae49e992db34b94d5cd3e44010376",
+                                                      "94fda00a947051c3d7cc391fe697ce45c5fc7f5f71d22f3276a416a699adfd1d"
                                                   ],
                   "moonloader/lib/encoding.lua":  [
                                                       "57cb02218d46eb1b8b2b14ecde30fc0d1798fad9c69c2138ff9a7bf63d3efe9d"

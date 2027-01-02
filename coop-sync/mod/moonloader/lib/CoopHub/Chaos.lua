@@ -874,12 +874,12 @@ local function memeAudio(t,run)
    if s.h then pcall(releaseAudioStream,s.h) end
    streams[id]=nil;s=nil
   end
-  if v and not s and loadAudioStream then
-   s={n=v.n};streams[id]=s
+  if v and (not s or (not s.h and t>=s.retry)) and loadAudioStream then
+   s={n=v.n,retry=t+1};streams[id]=s
    local ok,h=pcall(loadAudioStream,getWorkingDirectory().."/../CoopChaos/Meme49/"..name..".mp3")
    if ok and h and h~=0 then
     s.h=h
-    pcall(setAudioStreamVolume,h,id==813 and .15 or .25)
+    pcall(setAudioStreamVolume,h,id==813 and .15 or id==818 and .65 or .25)
     pcall(setAudioStreamState,h,1)
     if (id==813 or id==815 or id==818) and setAudioStreamPosition then
      pcall(setAudioStreamPosition,h,math.max(0,v.len-v.untilAt+t))
